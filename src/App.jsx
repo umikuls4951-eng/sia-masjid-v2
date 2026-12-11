@@ -534,7 +534,7 @@ export default function App() {
   return (
     <div className="min-h-screen w-full bg-[#F8F5F0] text-[#122238] flex flex-col lg:flex-row font-sans">
       {/* SIDEBAR NAVIGASI (Lega tanpa garis tepi kaku) */}
-      <aside className="no-print w-full lg:w-68 bg-[#EAE0D2] p-5 flex flex-col justify-between shrink-0">
+      <aside className="no-print w-full lg:w-64 bg-[#EAE0D2] p-5 flex flex-col justify-between shrink-0">
         <div className="space-y-5">
           <div className="flex items-center gap-3 pb-4 border-b border-[#7B93B2]/30">
             <div className="h-10 w-10 rounded-xl bg-[#122238] text-[#B68F4C] flex items-center justify-center shadow-xs">
