@@ -1,13 +1,54 @@
 <!doctype html>
-<html lang="en">
+<html lang="id">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>sia-masjid-v2</title>
- <script src="https://cdn.tailwindcss.com"></script>
+    <title>SIA Masjid - Sistem Informasi Akuntansi Syariah</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              masjid: {
+                navy: '#122238',
+                slate: '#375273',
+                dusty: '#7B93B2',
+                ivory: '#F8F5F0',
+                champagne: '#EAE0D2',
+                blush: '#DFC7C1',
+                gold: '#B68F4C',
+                emerald: '#2A9D8F',
+              },
+            },
+          },
+        },
+      }
+    </script>
+    <style>
+      @media print {
+        body * {
+          visibility: hidden;
+        }
+        #printable-area,
+        #printable-area * {
+          visibility: visible;
+        }
+        #printable-area {
+          position: absolute;
+          left: 0;
+          top: 0;
+          width: 100%;
+          background: white !important;
+        }
+        .no-print {
+          display: none !important;
+        }
+      }
+    </style>
   </head>
-  <body>
+  <body class="bg-[#F8F5F0] text-[#122238]">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
