@@ -4,9 +4,7 @@ import {
   BookOpen,
   Building2,
   Calculator,
-  CheckCircle2,
   Clock,
-  Download,
   Edit3,
   Eye,
   EyeOff,
@@ -19,7 +17,6 @@ import {
   TrendingUp,
   UserCheck,
   Users,
-  Wallet,
 } from 'lucide-react'
 import {
   Bar,
@@ -45,6 +42,7 @@ import {
 } from './constants/accountingConfig'
 import {
   calculateDueDate,
+  exportFormattedExcel,
   generateReceiptNumber,
   getWakafReminderStatus,
   money,
@@ -52,59 +50,76 @@ import {
 import DatabaseLedger from './components/DatabaseLedger'
 import ReceiptModal from './components/ReceiptModal'
 
-const STORAGE_KEY = 'sia-masjid-data-v2'
-const TREASURER_PIN = '123456' // PIN default Bendahara (bisa diubah di pengaturan)
+const STORAGE_KEY = 'sia-masjid-data-v3'
+const TREASURER_PIN = '123456'
 const CURRENT_YEAR = new Date().getFullYear()
+const PREV_YEAR = CURRENT_YEAR - 1
 const TODAY = new Date().toISOString().slice(0, 10)
 
-function makeDemoData(year = CURRENT_YEAR) {
+function makeDemoData() {
   const futureSoon = new Date()
-  futureSoon.setDate(futureSoon.getDate() + 25) // Simulasi jatuh tempo 25 hari lagi agar pengingat langsung terlihat
+  futureSoon.setDate(futureSoon.getDate() + 24)
   const dueSoonStr = futureSoon.toISOString().slice(0, 10)
 
+  // Data Uji Coba Lengkap: Tahun Sebelumnya (2025) & Tahun Berjalan (2026)
   const seedRows = [
-    ['01-12', 'income', 'Zakat Fitrah / Wajib', 'Keluarga Hidayat', 8500000, 'Dana Zakat', '', null, 'SELESAI', 'Zakat fitrah keluarga'],
-    ['02-16', 'income', 'Kotak Amal Jumat', 'Jamaah Jumat', 6200000, 'Tanpa Pembatasan', '', null, 'SELESAI', 'Hasil kotak amal Jumat pekan ke-2'],
-    ['03-09', 'income', 'Wakaf Permanen', 'Bapak Ahmad Fauzi', 15000000, 'Wakaf Permanen', '', null, 'SELESAI', 'Wakaf tunai pengembangan lahan'],
-    ['04-14', 'expense', 'Pembelian Operasional', 'Toko Berkah Jaya', 2400000, 'Tanpa Pembatasan', '', null, 'LAGI_DI_JALAN', 'Pengadaan karpet saf depan'],
-    ['05-07', 'income', 'Zakat Mal', 'Hamba Allah', 12000000, 'Dana Zakat', '', null, 'SELESAI', 'Zakat penghasilan & simpanan'],
-    ['06-25', 'expense', 'Kafalah Marbot & Pengurus', 'Marbot Masjid', 3000000, 'Tanpa Pembatasan', '', null, 'SELESAI', 'Kafalah bulanan pengurus'],
-    ['07-18', 'income', 'Kotak Amal Idul Fitri / Adha / PHBI', 'Jamaah Jumat', 9400000, 'Tanpa Pembatasan', '', null, 'SELESAI', 'Kotak amal Shalat Id'],
-    ['08-11', 'expense', 'Penyaluran ZIS', 'Ibu Siti Aminah', 2500000, 'Dana Zakat', '', null, 'SELESAI', 'Santunan mustahik asnaf fakir'],
-    ['09-20', 'income', 'Hibah / Donasi', 'Keluarga Hidayat', 5000000, 'Tanpa Pembatasan', '', null, 'SELESAI', 'Hibah operasional dakwah'],
-    ['10-08', 'income', 'Wakaf Temporer', 'Bapak Ahmad Fauzi', 10000000, 'Wakaf Temporer', dueSoonStr, 2, 'SEDANG_BERLANGSUNG', 'Wakaf temporer modal usaha umat 2 tahun'],
-    ['11-16', 'expense', 'Pembelian Operasional', 'CV Sinar Bersih', 1800000, 'Tanpa Pembatasan', '', null, 'LAGI_DIPESAN', 'Pemesanan sound system mimbar'],
+    // Transaksi Tahun Sebelumnya (2025)
+    [`${PREV_YEAR}-03-15`, 'income', 'Zakat Fitrah / Wajib', 'Keluarga Hidayat', 6500000, 'Dana Zakat', '', null, 'SELESAI', 'Zakat fitrah Ramadhan tahun lalu'],
+    [`${PREV_YEAR}-06-17`, 'income', 'Kotak Amal Idul Fitri / Adha / PHBI', 'Jamaah Jumat', 8200000, 'Tanpa Pembatasan', '', null, 'SELESAI', 'Kotak amal Shalat Idul Adha'],
+    [`${PREV_YEAR}-08-20`, 'income', 'Wakaf Permanen', 'Bapak Ahmad Fauzi', 20000000, 'Wakaf Permanen', '', null, 'SELESAI', 'Wakaf perluasan tempat wudu'],
+    [`${PREV_YEAR}-10-05`, 'expense', 'Penyaluran ZIS', 'Ibu Siti Aminah', 4000000, 'Dana Zakat', '', null, 'SELESAI', 'Penyaluran zakat kepada mustahik fakir'],
+    [`${PREV_YEAR}-12-12`, 'expense', 'Pembelian Operasional', 'Toko Berkah Jaya', 3100000, 'Tanpa Pembatasan', '', null, 'SELESAI', 'Perawatan AC dan kebersihan akhir tahun'],
+
+    // Transaksi Tahun Berjalan (2026)
+    [`${CURRENT_YEAR}-01-12`, 'income', 'Zakat Fitrah / Wajib', 'Keluarga Hidayat', 8500000, 'Dana Zakat', '', null, 'SELESAI', 'Zakat fitrah keluarga'],
+    [`${CURRENT_YEAR}-02-16`, 'income', 'Kotak Amal Jumat', 'Jamaah Jumat', 6200000, 'Tanpa Pembatasan', '', null, 'SELESAI', 'Hasil kotak amal Jumat pekan ke-2'],
+    [`${CURRENT_YEAR}-03-09`, 'income', 'Wakaf Permanen', 'Bapak Ahmad Fauzi', 15000000, 'Wakaf Permanen', '', null, 'SELESAI', 'Wakaf tunai pengembangan lahan'],
+    [`${CURRENT_YEAR}-04-14`, 'expense', 'Pembelian Operasional', 'Toko Berkah Jaya', 2400000, 'Tanpa Pembatasan', '', null, 'LAGI_DI_JALAN', 'Pengadaan karpet saf depan'],
+    [`${CURRENT_YEAR}-05-07`, 'income', 'Zakat Mal', 'Hamba Allah', 12000000, 'Dana Zakat', '', null, 'SELESAI', 'Zakat penghasilan & simpanan'],
+    [`${CURRENT_YEAR}-06-25`, 'expense', 'Kafalah Marbot & Pengurus', 'Marbot Masjid', 3000000, 'Tanpa Pembatasan', '', null, 'SELESAI', 'Kafalah bulanan pengurus'],
+    [`${CURRENT_YEAR}-07-18`, 'income', 'Kotak Amal Idul Fitri / Adha / PHBI', 'Jamaah Jumat', 9400000, 'Tanpa Pembatasan', '', null, 'SELESAI', 'Kotak amal Shalat Id'],
+    [`${CURRENT_YEAR}-08-11`, 'expense', 'Penyaluran ZIS', 'Ibu Siti Aminah', 2500000, 'Dana Zakat', '', null, 'SELESAI', 'Santunan mustahik asnaf fakir'],
+    [`${CURRENT_YEAR}-09-20`, 'income', 'Hibah / Donasi', 'Keluarga Hidayat', 5000000, 'Tanpa Pembatasan', '', null, 'SELESAI', 'Hibah operasional dakwah'],
+    [`${CURRENT_YEAR}-10-08`, 'income', 'Wakaf Temporer', 'Bapak Ahmad Fauzi', 10000000, 'Wakaf Temporer', dueSoonStr, 2, 'SEDANG_BERLANGSUNG', 'Wakaf temporer modal usaha umat 2 tahun'],
+    [`${CURRENT_YEAR}-11-16`, 'expense', 'Pembelian Operasional', 'CV Sinar Bersih', 1800000, 'Tanpa Pembatasan', '', null, 'LAGI_DIPESAN', 'Pemesanan sound system mimbar'],
   ]
 
-  const rows = seedRows.map(
-    ([md, type, category, party, amount, restriction, dueDate, wakafDuration, status, note], idx) => {
-      const date = `${year}-${md}`
-      const catInfo = CATEGORY_INFO[category] || {}
-      return {
-        id: `TRX-${idx + 1}`,
-        receiptNo: generateReceiptNumber(date, idx + 1),
-        date,
-        type,
-        category,
-        party,
-        amount,
-        restriction,
-        dueDate,
-        wakafDuration,
-        wakafResolution: 'ACTIVE',
-        status,
-        note,
-        debitAccount: catInfo.debitAccount || '1110',
-        creditAccount: catInfo.creditAccount || '4210',
+  const rows = seedRows
+    .map(
+      ([date, type, category, party, amount, restriction, dueDate, wakafDuration, status, note], idx) => {
+        const catInfo = CATEGORY_INFO[category] || {}
+        return {
+          id: `TRX-${idx + 1}`,
+          receiptNo: generateReceiptNumber(date, idx + 1),
+          date,
+          type,
+          category,
+          party,
+          amount,
+          restriction,
+          dueDate,
+          wakafDuration,
+          wakafResolution: 'ACTIVE',
+          status,
+          note,
+          debitAccount: catInfo.debitAccount || '1110',
+          creditAccount: catInfo.creditAccount || '4210',
+        }
       }
-    }
-  )
+    )
+    .reverse()
+
+  const extraParties = [
+    ...PARTY_SEED,
+    { id: 'p9', name: 'Bapak Hasan Basri (Mustahik)', type: 'Mustahik', contact: '081999888777' },
+    { id: 'p10', name: 'Ibu Fatimah Azzahra (Mustahik)', type: 'Mustahik', contact: '082111222333' },
+  ]
 
   return {
     mosqueName: 'MASJID AL-IKHLAS',
     treasurerPin: TREASURER_PIN,
     transactions: rows,
-    parties: PARTY_SEED,
+    parties: extraParties,
     closedMonths: [],
   }
 }
@@ -117,7 +132,7 @@ export default function App() {
     } catch {
       // ignore storage error
     }
-    return makeDemoData(CURRENT_YEAR)
+    return makeDemoData()
   })
 
   useEffect(() => {
@@ -128,26 +143,23 @@ export default function App() {
     }
   }, [data])
 
-  // Navigasi & State UI
+  // Navigasi & Filter Periode Tahun + Bulan
   const [activeTab, setActiveTab] = useState('dashboard')
+  const [selectedYear, setSelectedYear] = useState('ALL')
   const [selectedMonth, setSelectedMonth] = useState('ALL')
   const [maskDonors, setMaskDonors] = useState(false)
 
-  // Poin 4: Hak Akses (RBAC) Bendahara vs Ketua Takmir / Pengawas
-  const [userRole, setUserRole] = useState('BENDAHARA') // 'BENDAHARA' | 'TAKMIR'
+  // Hak Akses (RBAC) Bendahara vs Ketua Takmir
+  const [userRole, setUserRole] = useState('BENDAHARA')
   const [showPinModal, setShowPinModal] = useState(false)
   const [pinInput, setPinInput] = useState('')
   const [pinError, setPinError] = useState('')
   const isTreasurer = userRole === 'BENDAHARA'
 
-  // Modal Nota / Invoice (Poin 5)
+  // Modal Nota, Wakaf Temporer, & Jurnal Koreksi
   const [selectedReceiptTrx, setSelectedReceiptTrx] = useState(null)
-
-  // Modal Konfirmasi Wakaf Temporer (Poin 2)
   const [resolvingWakafTrx, setResolvingWakafTrx] = useState(null)
   const [extendYears, setExtendYears] = useState(1)
-
-  // Modal Koreksi Jurnal Terhubung (Poin 8)
   const [correctingTrx, setCorrectingTrx] = useState(null)
   const [correctionForm, setCorrectionForm] = useState({
     amount: '',
@@ -157,12 +169,14 @@ export default function App() {
     creditAccount: '',
   })
 
-  // Form Pencatatan Transaksi Baru
+  // Form Pencatatan Transaksi Baru + Pilihan Pihak Ketiga Lengkap
   const [recordTab, setRecordTab] = useState('PENERIMAAN')
+  const [customPartyMode, setCustomPartyMode] = useState(false)
   const [form, setForm] = useState({
     date: TODAY,
     category: 'Infak Bebas',
     party: 'Hamba Allah',
+    partyType: 'Donatur / Muzakki',
     partyContact: '',
     amount: '',
     restriction: 'Tanpa Pembatasan',
@@ -179,9 +193,8 @@ export default function App() {
   const calculatedZakat = Math.round((Number(zakatAssets) || 0) * 0.025)
 
   // Form Tambah Pihak Ketiga
-  const [newParty, setNewParty] = useState({ name: '', type: 'Donatur / Muzakki', contact: '' })
+  const [newParty, setNewParty] = useState({ name: '', type: 'Mustahik', contact: '' })
 
-  // Sinkronisasi otomatis rekomendasi akun saat kategori berubah (Poin 9)
   const handleCategoryChange = (newCat) => {
     const info = CATEGORY_INFO[newCat] || {}
     const nextDueDate =
@@ -196,7 +209,6 @@ export default function App() {
     }))
   }
 
-  // Sinkronisasi otomatis tanggal berakhir saat tanggal mulai atau jumlah tahun wakaf diubah (Poin 7)
   const handleWakafDateOrDurationChange = (newDate, newDuration) => {
     setForm((prev) => ({
       ...prev,
@@ -207,18 +219,11 @@ export default function App() {
     }))
   }
 
-  // Filter kategori berdasarkan sub-tab form pencatatan
   const availableCategories = useMemo(() => {
     const all = Object.keys(CATEGORY_INFO)
-    if (recordTab === 'PENERIMAAN') {
-      return all.filter((k) => CATEGORY_INFO[k].kind === 'income')
-    }
-    if (recordTab === 'PEMBELIAN') {
-      return ['Pembelian Operasional']
-    }
-    if (recordTab === 'PENGGAJIAN') {
-      return ['Kafalah Marbot & Pengurus']
-    }
+    if (recordTab === 'PENERIMAAN') return all.filter((k) => CATEGORY_INFO[k].kind === 'income')
+    if (recordTab === 'PEMBELIAN') return ['Pembelian Operasional']
+    if (recordTab === 'PENGGAJIAN') return ['Kafalah Marbot & Pengurus']
     return ['Penyaluran ZIS', 'Santunan']
   }, [recordTab])
 
@@ -235,13 +240,25 @@ export default function App() {
     handleCategoryChange(defaultCat)
   }
 
-  // Filter transaksi berdasarkan bulan
-  const filteredByMonth = useMemo(() => {
-    if (selectedMonth === 'ALL') return data.transactions
-    return data.transactions.filter((t) => Number(t.date.slice(5, 7)) === Number(selectedMonth))
-  }, [data.transactions, selectedMonth])
+  // Daftar tahun unik dari transaksi (misal 2025, 2026)
+  const availableYears = useMemo(() => {
+    const yrs = new Set(data.transactions.map((t) => t.date.slice(0, 4)))
+    yrs.add(String(CURRENT_YEAR))
+    yrs.add(String(PREV_YEAR))
+    return Array.from(yrs).sort((a, b) => b.localeCompare(a))
+  }, [data.transactions])
 
-  // Kalkulasi Saldo 6 Dana Utama (ISAK 35, PSAK 109, PSAK 112)
+  // Filter transaksi berdasarkan Tahun & Bulan
+  const filteredTransactions = useMemo(() => {
+    return data.transactions.filter((t) => {
+      const matchYear = selectedYear === 'ALL' || t.date.slice(0, 4) === selectedYear
+      const matchMonth =
+        selectedMonth === 'ALL' || Number(t.date.slice(5, 7)) === Number(selectedMonth)
+      return matchYear && matchMonth
+    })
+  }, [data.transactions, selectedYear, selectedMonth])
+
+  // Kalkulasi Saldo 6 Dana Utama
   const balances = useMemo(() => {
     const sums = {
       zakat: 0,
@@ -251,7 +268,7 @@ export default function App() {
       waqfTemporary: 0,
       totalExpense: 0,
     }
-    filteredByMonth.forEach((t) => {
+    filteredTransactions.forEach((t) => {
       const info = CATEGORY_INFO[t.category] || {}
       const amt = Number(t.amount) || 0
       if (info.kind === 'income') {
@@ -271,9 +288,9 @@ export default function App() {
     const totalCash =
       sums.zakat + sums.unrestricted + sums.restricted + sums.waqfPermanent + sums.waqfTemporary
     return { ...sums, totalCash }
-  }, [filteredByMonth])
+  }, [filteredTransactions])
 
-  // Daftar Peringatan Wakaf Temporer (3 bulan s/d 1 minggu sebelum jatuh tempo) (Poin 2)
+  // Pengingat Wakaf Temporer (3 bulan s/d 1 minggu sebelum jatuh tempo)
   const activeWakafAlerts = useMemo(() => {
     return data.transactions
       .filter(
@@ -289,12 +306,13 @@ export default function App() {
 
   // Data Grafik
   const monthlyChartData = useMemo(() => {
+    const targetYear = selectedYear === 'ALL' ? String(CURRENT_YEAR) : selectedYear
     return MONTHS.map((name, idx) => {
       const m = idx + 1
       let masuk = 0
       let keluar = 0
       data.transactions.forEach((t) => {
-        if (Number(t.date.slice(5, 7)) === m) {
+        if (t.date.slice(0, 4) === targetYear && Number(t.date.slice(5, 7)) === m) {
           const info = CATEGORY_INFO[t.category] || {}
           if (info.kind === 'income') masuk += Number(t.amount) || 0
           else keluar += Number(t.amount) || 0
@@ -302,7 +320,7 @@ export default function App() {
       })
       return { name: name.slice(0, 3), Penerimaan: masuk, Pengeluaran: keluar }
     })
-  }, [data.transactions])
+  }, [data.transactions, selectedYear])
 
   const fundPieData = useMemo(
     () =>
@@ -316,26 +334,23 @@ export default function App() {
     [balances]
   )
 
-  // Simpan Transaksi Baru (Khusus Bendahara)
   const handleSaveTransaction = (e) => {
     e.preventDefault()
-    if (!isTreasurer) return alert('Akses ditolak: Hanya Bendahara yang dapat menambah transaksi.')
-    const monthCode = form.date.slice(0, 7)
-    if (data.closedMonths.includes(monthCode)) {
-      return alert(`Periode ${monthCode} sudah ditutup buku! Gunakan fitur Jurnal Koreksi jika perlu penyesuaian.`)
-    }
+    if (!isTreasurer) return alert('Hanya Bendahara yang dapat menambah transaksi.')
     const amt = Number(form.amount)
     if (!amt || amt <= 0) return alert('Masukkan nominal transaksi yang valid.')
 
     const info = CATEGORY_INFO[form.category] || {}
     const nextIdx = data.transactions.length + 1
+    const finalPartyName = form.party.trim() || 'Hamba Allah'
+
     const newTrx = {
       id: `TRX-${Date.now()}`,
       receiptNo: generateReceiptNumber(form.date, nextIdx),
       date: form.date,
       type: info.kind || 'income',
       category: form.category,
-      party: form.party || 'Hamba Allah',
+      party: finalPartyName,
       partyContact: form.partyContact,
       amount: amt,
       restriction: form.restriction,
@@ -348,16 +363,30 @@ export default function App() {
       creditAccount: form.creditAccount,
     }
 
+    // Jika nama pihak ketiga baru belum ada di direktori, tambahkan otomatis
+    const partyExists = data.parties.some((p) => p.name.toLowerCase() === finalPartyName.toLowerCase())
+    const updatedParties = partyExists
+      ? data.parties
+      : [
+          ...data.parties,
+          {
+            id: `p-${Date.now()}`,
+            name: finalPartyName,
+            type: form.partyType || 'Donatur / Muzakki',
+            contact: form.partyContact || '-',
+          },
+        ]
+
     setData((prev) => ({
       ...prev,
+      parties: updatedParties,
       transactions: [newTrx, ...prev.transactions],
     }))
 
     setForm((prev) => ({ ...prev, amount: '', note: '' }))
-    setSelectedReceiptTrx(newTrx) // Langsung tampilkan Nota/Invoice setelah transaksi disimpan (Poin 5)
+    setSelectedReceiptTrx(newTrx)
   }
 
-  // Simpan Jurnal Koreksi Terhubung (Poin 8)
   const handleOpenCorrection = (trx) => {
     if (!isTreasurer) return
     setCorrectingTrx(trx)
@@ -385,10 +414,10 @@ export default function App() {
       category: correctionForm.category,
       party: correctingTrx.party,
       partyContact: correctingTrx.partyContact,
-      amount: diff, // Mencatat selisih penyesuaian agar saldo buku besar akurat
+      amount: diff,
       restriction: correctingTrx.restriction,
       status: 'SELESAI',
-      note: `${correctionForm.note} (Nominal awal ${money(correctingTrx.amount)} -> dikoreksi menjadi ${money(newAmt)})`,
+      note: `${correctionForm.note} (Awal ${money(correctingTrx.amount)} -> ${money(newAmt)})`,
       debitAccount: correctionForm.debitAccount,
       creditAccount: correctionForm.creditAccount,
       isCorrection: true,
@@ -400,10 +429,8 @@ export default function App() {
       transactions: [correctionRecord, ...prev.transactions],
     }))
     setCorrectingTrx(null)
-    alert('Jurnal koreksi berhasil disimpan dan terhubung dengan transaksi asal!')
   }
 
-  // Tindak Lanjut Wakaf Temporer Saat Jatuh Tempo (Poin 2)
   const handleWakafDecision = (decision) => {
     if (!resolvingWakafTrx || !isTreasurer) return
     const trx = resolvingWakafTrx
@@ -418,13 +445,12 @@ export default function App() {
                 ...item,
                 wakafDuration: Number(item.wakafDuration || 1) + Number(extendYears),
                 dueDate: newDue,
-                note: `${item.note} | Diperpanjang ${extendYears} tahun s/d ${newDue}`,
+                note: `${item.note} | Diperpanjang ${extendYears} thn s/d ${newDue}`,
               }
             : item
         ),
       }))
     } else if (decision === 'CONVERT_PERMANENT') {
-      // Jurnal reklasifikasi: Debit Liabilitas Wakaf Temporer (2130), Kredit Penerimaan Wakaf Permanen (4310)
       const convertTrx = {
         id: `WKF-PERM-${Date.now()}`,
         receiptNo: generateReceiptNumber(TODAY, data.transactions.length + 1),
@@ -435,7 +461,7 @@ export default function App() {
         amount: trx.amount,
         restriction: 'Wakaf Permanen',
         status: 'SELESAI',
-        note: `Konversi Wakaf Temporer (${trx.receiptNo || trx.id}) menjadi Wakaf Permanen atas persetujuan Wakif`,
+        note: `Konversi Wakaf Temporer (${trx.receiptNo || trx.id}) menjadi Wakaf Permanen`,
         debitAccount: '2130',
         creditAccount: '4310',
       }
@@ -449,7 +475,6 @@ export default function App() {
         ],
       }))
     } else if (decision === 'RETURN') {
-      // Jurnal pengembalian pokok wakaf: Debit Liabilitas Wakaf Temporer (2130), Kredit Rekening Wakaf (1140)
       const returnTrx = {
         id: `WKF-RET-${Date.now()}`,
         receiptNo: generateReceiptNumber(TODAY, data.transactions.length + 1),
@@ -460,7 +485,7 @@ export default function App() {
         amount: trx.amount,
         restriction: 'Pengembalian Wakaf Temporer',
         status: 'SELESAI',
-        note: `Pengembalian pokok Wakaf Temporer (${trx.receiptNo || trx.id}) kepada Wakif saat jatuh tempo`,
+        note: `Pengembalian pokok Wakaf Temporer (${trx.receiptNo || trx.id}) kepada Wakif`,
         debitAccount: '2130',
         creditAccount: '1140',
       }
@@ -477,7 +502,6 @@ export default function App() {
     setResolvingWakafTrx(null)
   }
 
-  // Update Tahapan Transaksi (Poin 10)
   const handleUpdateStatus = (trxId, newStatus) => {
     if (!isTreasurer) return
     setData((prev) => ({
@@ -486,48 +510,9 @@ export default function App() {
     }))
   }
 
-  // Ekspor CSV / Excel (Poin 3 & Poin 6)
-  const handleExportCSV = () => {
-    const headers = [
-      'No Bukti',
-      'Tanggal',
-      'Kategori',
-      'Pihak Ketiga',
-      'Akun Debit',
-      'Akun Kredit',
-      'Nominal',
-      'Status Tahapan',
-      'Tenor Wakaf (Tahun)',
-      'Jatuh Tempo Wakaf',
-      'Referensi Koreksi',
-      'Uraian',
-    ]
-    const rows = data.transactions.map((t) => [
-      t.receiptNo || t.id,
-      t.date,
-      `"${t.category}"`,
-      `"${t.party}"`,
-      t.debitAccount || '',
-      t.creditAccount || '',
-      t.amount,
-      t.status || 'SELESAI',
-      t.wakafDuration || '',
-      t.dueDate || '',
-      t.correctedFromId || '',
-      `"${(t.note || '').replace(/"/g, '""')}"`,
-    ])
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n')
-    const link = document.createElement('a')
-    link.href = encodeURI(csvContent)
-    link.download = `Database_SIA_${data.mosqueName.replace(/\s+/g, '_')}_${TODAY}.csv`
-    link.click()
-  }
-
-  // Verifikasi Switch Role ke Bendahara
   const handleRoleSwitch = (targetRole) => {
-    if (targetRole === 'TAKMIR') {
-      setUserRole('TAKMIR')
-    } else {
+    if (targetRole === 'TAKMIR') setUserRole('TAKMIR')
+    else {
       setPinInput('')
       setPinError('')
       setShowPinModal(true)
@@ -547,36 +532,35 @@ export default function App() {
   const currentRecommendation = CATEGORY_INFO[form.category] || {}
 
   return (
-    <div className="min-h-screen bg-[#F8F5F0] text-[#122238] flex flex-col lg:flex-row font-sans">
-      {/* SIDEBAR NAVIGASI (Palet Champagne & Navy) */}
-      <aside className="no-print w-full lg:w-72 bg-[#EAE0D2] border-b lg:border-b-0 lg:border-r border-[#7B93B2]/30 p-5 flex flex-col justify-between shrink-0">
-        <div className="space-y-6">
-          {/* Logo & Identitas Masjid */}
+    <div className="min-h-screen w-full bg-[#F8F5F0] text-[#122238] flex flex-col lg:flex-row font-sans">
+      {/* SIDEBAR NAVIGASI (Lega tanpa garis tepi kaku) */}
+      <aside className="no-print w-full lg:w-68 bg-[#EAE0D2] p-5 flex flex-col justify-between shrink-0">
+        <div className="space-y-5">
           <div className="flex items-center gap-3 pb-4 border-b border-[#7B93B2]/30">
-            <div className="h-11 w-11 rounded-xl bg-[#122238] text-[#B68F4C] flex items-center justify-center shadow-md">
-              <Building2 className="h-6 w-6" />
+            <div className="h-10 w-10 rounded-xl bg-[#122238] text-[#B68F4C] flex items-center justify-center shadow-xs">
+              <Building2 className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="font-extrabold text-base tracking-tight text-[#122238] leading-tight">
+              <h1 className="font-bold text-sm tracking-tight text-[#122238]">
                 {data.mosqueName}
               </h1>
-              <p className="text-[11px] font-semibold text-[#375273]">
+              <p className="text-[11px] font-medium text-[#375273]">
                 ISAK 35 • PSAK 109 & 112
               </p>
             </div>
           </div>
 
-          {/* Switcher Hak Akses: Bendahara vs Ketua Takmir (Poin 4) */}
-          <div className="rounded-xl bg-white/80 p-3 border border-[#7B93B2]/30 space-y-2">
-            <div className="flex items-center justify-between text-[11px] font-bold text-[#375273]">
-              <span>HAK AKSES PENGGUNA</span>
+          {/* Switcher Hak Akses: Bendahara vs Ketua Takmir */}
+          <div className="rounded-xl bg-white/85 p-3 space-y-2">
+            <div className="flex items-center justify-between text-[10px] font-bold text-[#375273]">
+              <span>PERAN PENGGUNA</span>
               {isTreasurer ? (
                 <span className="text-[#2A9D8F] flex items-center gap-1">
-                  <ShieldCheck className="h-3.5 w-3.5" /> Edit Aktif
+                  <ShieldCheck className="h-3 w-3" /> Edit Aktif
                 </span>
               ) : (
                 <span className="text-[#B68F4C] flex items-center gap-1">
-                  <Lock className="h-3.5 w-3.5" /> Hanya Lihat
+                  <Lock className="h-3 w-3" /> Hanya Lihat
                 </span>
               )}
             </div>
@@ -584,10 +568,8 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleRoleSwitch('BENDAHARA')}
-                className={`py-1.5 px-2 rounded-lg text-xs font-bold transition ${
-                  isTreasurer
-                    ? 'bg-[#122238] text-white shadow-xs'
-                    : 'bg-[#F8F5F0] text-[#375273] hover:bg-white'
+                className={`py-1.5 px-2 rounded-lg text-xs font-semibold transition ${
+                  isTreasurer ? 'bg-[#122238] text-white' : 'bg-[#F8F5F0] text-[#375273]'
                 }`}
               >
                 Bendahara
@@ -595,10 +577,8 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleRoleSwitch('TAKMIR')}
-                className={`py-1.5 px-2 rounded-lg text-xs font-bold transition ${
-                  !isTreasurer
-                    ? 'bg-[#375273] text-white shadow-xs'
-                    : 'bg-[#F8F5F0] text-[#375273] hover:bg-white'
+                className={`py-1.5 px-2 rounded-lg text-xs font-semibold transition ${
+                  !isTreasurer ? 'bg-[#375273] text-white' : 'bg-[#F8F5F0] text-[#375273]'
                 }`}
               >
                 Ketua Takmir
@@ -606,8 +586,7 @@ export default function App() {
             </div>
           </div>
 
-          {/* Menu Navigasi Utama */}
-          <nav className="space-y-1.5">
+          <nav className="space-y-1">
             {[
               { id: 'dashboard', label: 'Dashboard Ringkasan', icon: LayoutDashboard },
               { id: 'database', label: 'Database & Nota (Excel)', icon: FileSpreadsheet },
@@ -622,10 +601,8 @@ export default function App() {
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition ${
-                    active
-                      ? 'bg-[#122238] text-white shadow-sm'
-                      : 'text-[#122238] hover:bg-white/60'
+                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition ${
+                    active ? 'bg-[#122238] text-white' : 'text-[#122238] hover:bg-white/60'
                   }`}
                 >
                   <Icon className={`h-4 w-4 ${active ? 'text-[#B68F4C]' : 'text-[#375273]'}`} />
@@ -636,62 +613,50 @@ export default function App() {
           </nav>
         </div>
 
-        {/* Tombol Sensor Nama Donatur */}
-        <div className="pt-4 border-t border-[#7B93B2]/30 space-y-2">
+        {/* Fitur Privasi Sensor Nama Donatur menjadi Hamba Allah */}
+        <div className="pt-4 border-t border-[#7B93B2]/30">
           <button
             type="button"
             onClick={() => setMaskDonors(!maskDonors)}
-            className="w-full flex items-center justify-center gap-2 rounded-xl bg-white px-3 py-2 text-xs font-bold text-[#122238] border border-[#7B93B2]/30 hover:bg-[#F8F5F0]"
+            className="w-full flex items-center justify-center gap-2 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-[#122238] hover:bg-[#F8F5F0]"
           >
-            {maskDonors ? <Eye className="h-4 w-4 text-[#2A9D8F]" /> : <EyeOff className="h-4 w-4 text-[#375273]" />}
+            {maskDonors ? (
+              <Eye className="h-4 w-4 text-[#2A9D8F]" />
+            ) : (
+              <EyeOff className="h-4 w-4 text-[#375273]" />
+            )}
             {maskDonors ? 'Tampilkan Nama Donatur' : 'Sensor "Hamba Allah"'}
           </button>
         </div>
       </aside>
 
-      {/* KONTEN UTAMA */}
+      {/* KONTEN UTAMA (Penuh & Lapang) */}
       <main className="flex-1 p-5 lg:p-8 overflow-y-auto space-y-6">
-        {/* BANNER PENGINGAT WAKAF TEMPORER (Minimal 3 Bulan s/d 1 Minggu Sebelum Jatuh Tempo) (Poin 2) */}
+        {/* BANNER PENGINGAT WAKAF TEMPORER (Proporsional & Ramping 1 Baris) */}
         {activeWakafAlerts.length > 0 && (
-          <div className="no-print rounded-2xl border-2 border-[#B68F4C] bg-[#DFC7C1]/45 p-4 shadow-sm space-y-3">
-            <div className="flex items-center gap-2 text-[#122238] font-extrabold text-sm">
-              <AlertTriangle className="h-5 w-5 text-[#B68F4C]" />
+          <div className="no-print rounded-xl border border-[#B68F4C] bg-[#DFC7C1]/40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-xs text-[#122238]">
+              <AlertTriangle className="h-4 w-4 text-[#B68F4C] shrink-0" />
               <span>
-                Pengingat Jatuh Tempo Wakaf Temporer ({activeWakafAlerts.length} Akad Perlu Konfirmasi Wakif)
+                <strong>Pengingat Wakaf Temporer:</strong>{' '}
+                {activeWakafAlerts[0].trx.party} ({money(activeWakafAlerts[0].trx.amount)}) •{' '}
+                <span className="font-bold text-[#375273]">{activeWakafAlerts[0].reminder.badge}</span>{' '}
+                (Jatuh tempo {activeWakafAlerts[0].trx.dueDate})
+                {activeWakafAlerts.length > 1 && ` (+${activeWakafAlerts.length - 1} lainnya)`}
               </span>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {activeWakafAlerts.map(({ trx, reminder }) => (
-                <div
-                  key={trx.id}
-                  className="rounded-xl bg-white p-3.5 border border-[#EAE0D2] flex flex-col justify-between gap-2"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-xs text-[#122238]">
-                        {trx.party} • {money(trx.amount)}
-                      </span>
-                      <span className="rounded-full bg-[#B68F4C] px-2.5 py-0.5 text-[10px] font-bold text-white">
-                        {reminder.badge}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-[11px] text-[#375273]">{reminder.message}</p>
-                  </div>
-                  {isTreasurer && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setResolvingWakafTrx(trx)
-                        setExtendYears(1)
-                      }}
-                      className="self-start rounded-lg bg-[#122238] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#375273]"
-                    >
-                      Tindak Lanjut & Konfirmasi Wakif
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
+            {isTreasurer && (
+              <button
+                type="button"
+                onClick={() => {
+                  setResolvingWakafTrx(activeWakafAlerts[0].trx)
+                  setExtendYears(1)
+                }}
+                className="rounded-lg bg-[#122238] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#375273]"
+              >
+                Konfirmasi Wakif
+              </button>
+            )}
           </div>
         )}
 
@@ -700,26 +665,40 @@ export default function App() {
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h2 className="text-2xl font-extrabold text-[#122238]">Dashboard Keuangan Masjid</h2>
+                <h2 className="text-xl font-bold text-[#122238]">Dashboard Keuangan Masjid</h2>
                 <p className="text-xs text-[#375273]">
                   Ringkasan posisi dana berdasarkan ISAK 35, PSAK 109 (ZIS), dan PSAK 112 (Wakaf)
                 </p>
               </div>
-              <select
-                value={selectedMonth}
-                onChange={(e) => setSelectedMonth(e.target.value)}
-                className="rounded-xl border border-[#EAE0D2] bg-white px-4 py-2 text-xs font-bold text-[#122238]"
-              >
-                <option value="ALL">Semua Bulan ({CURRENT_YEAR})</option>
-                {MONTHS.map((m, i) => (
-                  <option key={m} value={i + 1}>
-                    {m} {CURRENT_YEAR}
-                  </option>
-                ))}
-              </select>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={selectedYear}
+                  onChange={(e) => setSelectedYear(e.target.value)}
+                  className="rounded-xl border border-[#EAE0D2] bg-white px-3.5 py-2 text-xs font-semibold text-[#122238]"
+                >
+                  <option value="ALL">Semua Tahun ({PREV_YEAR} - {CURRENT_YEAR})</option>
+                  {availableYears.map((yr) => (
+                    <option key={yr} value={yr}>
+                      Tahun {yr}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={selectedMonth}
+                  onChange={(e) => setSelectedMonth(e.target.value)}
+                  className="rounded-xl border border-[#EAE0D2] bg-white px-3.5 py-2 text-xs font-semibold text-[#122238]"
+                >
+                  <option value="ALL">Semua Bulan</option>
+                  {MONTHS.map((m, i) => (
+                    <option key={m} value={i + 1}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
-            {/* 6 Kartu KPI dengan Palet 8 Warna */}
+            {/* 6 Kartu KPI */}
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
               {[
                 { label: 'Total Saldo Kas & Bank', value: balances.totalCash, accent: 'border-l-[#122238]', sub: 'Gabungan seluruh rekening amanah' },
@@ -731,20 +710,20 @@ export default function App() {
               ].map((card) => (
                 <div
                   key={card.label}
-                  className={`rounded-2xl bg-white p-5 border border-[#EAE0D2] border-l-4 ${card.accent} shadow-xs`}
+                  className={`rounded-2xl bg-white p-5 border border-[#EAE0D2] border-l-4 ${card.accent} shadow-2xs`}
                 >
-                  <p className="text-xs font-bold text-[#375273]">{card.label}</p>
-                  <p className="mt-2 text-xl font-extrabold text-[#122238]">{money(card.value)}</p>
+                  <p className="text-xs font-semibold text-[#375273]">{card.label}</p>
+                  <p className="mt-2 font-serif text-2xl font-bold text-[#122238]">{money(card.value)}</p>
                   <p className="mt-1 text-[11px] text-[#7B93B2]">{card.sub}</p>
                 </div>
               ))}
             </div>
 
-            {/* Visualisasi Grafik */}
+            {/* Grafik */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2 rounded-2xl bg-white p-5 border border-[#EAE0D2]">
-                <h3 className="text-sm font-extrabold text-[#122238] mb-4">
-                  Arus Penerimaan vs Penyaluran Bulanan
+                <h3 className="text-sm font-bold text-[#122238] mb-4">
+                  Arus Penerimaan vs Penyaluran Bulanan ({selectedYear === 'ALL' ? CURRENT_YEAR : selectedYear})
                 </h3>
                 <div className="h-64">
                   <ResponsiveContainer width="100%" height="100%">
@@ -762,7 +741,7 @@ export default function App() {
               </div>
 
               <div className="rounded-2xl bg-white p-5 border border-[#EAE0D2]">
-                <h3 className="text-sm font-extrabold text-[#122238] mb-4">Komposisi Dana Syariah</h3>
+                <h3 className="text-sm font-bold text-[#122238] mb-4">Komposisi Dana Syariah</h3>
                 <div className="h-64">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
@@ -778,40 +757,42 @@ export default function App() {
               </div>
             </div>
 
-            {/* Pratinjau Database Transaksi Langsung */}
+            {/* Database Interaktif Langsung */}
             <DatabaseLedger
-              transactions={filteredByMonth.slice(0, 8)}
+              transactions={filteredTransactions.slice(0, 8)}
               isTreasurer={isTreasurer}
               maskDonors={maskDonors}
+              onToggleMaskDonors={() => setMaskDonors(!maskDonors)}
               onSelectReceipt={(trx) => setSelectedReceiptTrx(trx)}
               onOpenCorrection={handleOpenCorrection}
               onUpdateStatus={handleUpdateStatus}
               onResolveWakaf={(trx) => setResolvingWakafTrx(trx)}
-              onExportCSV={handleExportCSV}
+              onExportExcel={() => exportFormattedExcel(filteredTransactions, data.mosqueName, maskDonors)}
             />
           </div>
         )}
 
-        {/* TAB 2: DATABASE LENGKAP ALA EXCEL (Poin 3, 5, 8, 10) */}
+        {/* TAB 2: DATABASE LENGKAP ALA EXCEL */}
         {activeTab === 'database' && (
           <DatabaseLedger
             transactions={data.transactions}
             isTreasurer={isTreasurer}
             maskDonors={maskDonors}
+            onToggleMaskDonors={() => setMaskDonors(!maskDonors)}
             onSelectReceipt={(trx) => setSelectedReceiptTrx(trx)}
             onOpenCorrection={handleOpenCorrection}
             onUpdateStatus={handleUpdateStatus}
             onResolveWakaf={(trx) => setResolvingWakafTrx(trx)}
-            onExportCSV={handleExportCSV}
+            onExportExcel={() => exportFormattedExcel(data.transactions, data.mosqueName, maskDonors)}
           />
         )}
 
-        {/* TAB 3: FORM PENCATATAN + REKOMENDASI AKUN OTOMATIS + TENOR WAKAF (Poin 1, 4, 7, 9, 10) */}
+        {/* TAB 3: FORM PENCATATAN TRANSAKSI */}
         {activeTab === 'record' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 rounded-2xl bg-white p-6 border border-[#EAE0D2] shadow-xs">
+            <div className="lg:col-span-2 rounded-2xl bg-white p-6 border border-[#EAE0D2]">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#EAE0D2]">
-                <h2 className="text-lg font-extrabold text-[#122238]">Form Pencatatan Transaksi</h2>
+                <h2 className="text-lg font-bold text-[#122238]">Form Pencatatan Transaksi</h2>
                 {!isTreasurer && (
                   <span className="inline-flex items-center gap-1 rounded-lg bg-[#DFC7C1] px-3 py-1 text-xs font-bold text-[#122238]">
                     <Lock className="h-3.5 w-3.5" /> Mode Ketua Takmir (Read-Only)
@@ -840,7 +821,7 @@ export default function App() {
               <form onSubmit={handleSaveTransaction} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-[#375273] mb-1">Tanggal Transaksi</label>
+                    <label className="block text-xs font-semibold text-[#375273] mb-1">Tanggal Transaksi</label>
                     <input
                       type="date"
                       disabled={!isTreasurer}
@@ -852,7 +833,7 @@ export default function App() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#375273] mb-1">
+                    <label className="block text-xs font-semibold text-[#375273] mb-1">
                       Kategori & Sumber Dana
                     </label>
                     <select
@@ -870,7 +851,7 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Khusus Wakaf Temporer: Input Durasi Tahun & Tanggal Berakhir Otomatis (Poin 7) */}
+                {/* Khusus Wakaf Temporer */}
                 {form.category === 'Wakaf Temporer' && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl bg-[#EAE0D2]/50 p-4 border border-[#B68F4C]">
                     <div>
@@ -904,45 +885,133 @@ export default function App() {
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-[#375273] mb-1">
-                      Pihak Ketiga (Muzakki / Wakif / Vendor / Mustahik)
+                {/* Pilihan Pihak Ketiga Lengkap (Mustahik, Muzakki, Wakif, Vendor, dll.) + Tombol Sensor Hamba Allah */}
+                <div className="rounded-xl border border-[#EAE0D2] bg-[#F8F5F0] p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="text-xs font-bold text-[#122238]">
+                      Pihak Ketiga (Mustahik / Muzakki / Wakif / Vendor / Pengurus)
                     </label>
-                    <input
-                      type="text"
-                      list="party-list"
-                      disabled={!isTreasurer}
-                      value={form.party}
-                      onChange={(e) => setForm({ ...form, party: e.target.value })}
-                      className="w-full rounded-xl border border-[#EAE0D2] bg-[#F8F5F0] px-3 py-2 text-xs font-semibold"
-                      required
-                    />
-                    <datalist id="party-list">
-                      {data.parties.map((p) => (
-                        <option key={p.id} value={p.name} />
-                      ))}
-                    </datalist>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={!isTreasurer}
+                        onClick={() => {
+                          setCustomPartyMode(false)
+                          setForm({ ...form, party: 'Hamba Allah', partyType: 'Donatur / Muzakki', partyContact: '-' })
+                        }}
+                        className="rounded-lg bg-[#122238] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#375273]"
+                      >
+                        Sensor jadi &quot;Hamba Allah&quot;
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!isTreasurer}
+                        onClick={() => setCustomPartyMode(!customPartyMode)}
+                        className="rounded-lg border border-[#375273] px-2.5 py-1 text-[11px] font-semibold text-[#375273] hover:bg-white"
+                      >
+                        {customPartyMode ? 'Pilih dari Daftar' : '+ Input Nama Baru'}
+                      </button>
+                    </div>
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-bold text-[#375273] mb-1">
-                      No. WhatsApp / Email (Untuk Kirim Nota)
-                    </label>
-                    <input
-                      type="text"
-                      disabled={!isTreasurer}
-                      placeholder="Contoh: 08123456789 atau email@domain.com"
-                      value={form.partyContact}
-                      onChange={(e) => setForm({ ...form, partyContact: e.target.value })}
-                      className="w-full rounded-xl border border-[#EAE0D2] bg-[#F8F5F0] px-3 py-2 text-xs"
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {!customPartyMode ? (
+                      <div>
+                        <select
+                          disabled={!isTreasurer}
+                          value={form.party}
+                          onChange={(e) => {
+                            const selected = data.parties.find((p) => p.name === e.target.value)
+                            setForm({
+                              ...form,
+                              party: e.target.value,
+                              partyType: selected?.type || 'Donatur / Muzakki',
+                              partyContact: selected?.contact && selected.contact !== '-' ? selected.contact : '',
+                            })
+                          }}
+                          className="w-full rounded-xl border border-[#EAE0D2] bg-white px-3 py-2 text-xs font-semibold"
+                        >
+                          <option value="Hamba Allah">Hamba Allah (Anonim / Sensor)</option>
+                          <optgroup label="Mustahik (Penerima Zakat / Santunan)">
+                            {data.parties
+                              .filter((p) => p.type.includes('Mustahik'))
+                              .map((p) => (
+                                <option key={p.id} value={p.name}>
+                                  {p.name} ({p.type})
+                                </option>
+                              ))}
+                          </optgroup>
+                          <optgroup label="Muzakki & Donatur">
+                            {data.parties
+                              .filter((p) => p.type.includes('Donatur') || p.type.includes('Muzakki'))
+                              .map((p) => (
+                                <option key={p.id} value={p.name}>
+                                  {p.name} ({p.type})
+                                </option>
+                              ))}
+                          </optgroup>
+                          <optgroup label="Wakif (Pemberi Wakaf)">
+                            {data.parties
+                              .filter((p) => p.type.includes('Wakif'))
+                              .map((p) => (
+                                <option key={p.id} value={p.name}>
+                                  {p.name} ({p.type})
+                                </option>
+                              ))}
+                          </optgroup>
+                          <optgroup label="Vendor / Toko & Pengurus Masjid">
+                            {data.parties
+                              .filter((p) => p.type.includes('Vendor') || p.type.includes('Pengurus'))
+                              .map((p) => (
+                                <option key={p.id} value={p.name}>
+                                  {p.name} ({p.type})
+                                </option>
+                              ))}
+                          </optgroup>
+                        </select>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          disabled={!isTreasurer}
+                          placeholder="Ketik nama pihak ketiga..."
+                          value={form.party}
+                          onChange={(e) => setForm({ ...form, party: e.target.value })}
+                          className="w-full rounded-xl border border-[#EAE0D2] bg-white px-3 py-2 text-xs font-semibold"
+                          required
+                        />
+                        <select
+                          disabled={!isTreasurer}
+                          value={form.partyType}
+                          onChange={(e) => setForm({ ...form, partyType: e.target.value })}
+                          className="w-full rounded-xl border border-[#EAE0D2] bg-white px-2.5 py-2 text-xs font-semibold"
+                        >
+                          <option value="Mustahik">Mustahik</option>
+                          <option value="Donatur / Muzakki">Donatur / Muzakki</option>
+                          <option value="Wakif">Wakif</option>
+                          <option value="Vendor / Toko">Vendor / Toko</option>
+                          <option value="Pengurus">Pengurus</option>
+                        </select>
+                      </div>
+                    )}
+
+                    <div>
+                      <input
+                        type="text"
+                        disabled={!isTreasurer}
+                        placeholder="No. WhatsApp / Email (Untuk Kirim Nota)"
+                        value={form.partyContact}
+                        onChange={(e) => setForm({ ...form, partyContact: e.target.value })}
+                        className="w-full rounded-xl border border-[#EAE0D2] bg-white px-3 py-2 text-xs"
+                      />
+                    </div>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-[#375273] mb-1">Nominal (Rp)</label>
+                    <label className="block text-xs font-semibold text-[#375273] mb-1">Nominal (Rp)</label>
                     <input
                       type="number"
                       min="1"
@@ -950,21 +1019,20 @@ export default function App() {
                       placeholder="Masukkan nominal..."
                       value={form.amount}
                       onChange={(e) => setForm({ ...form, amount: e.target.value })}
-                      className="w-full rounded-xl border border-[#EAE0D2] bg-[#F8F5F0] px-3 py-2 text-sm font-extrabold text-[#122238]"
+                      className="w-full rounded-xl border border-[#EAE0D2] bg-[#F8F5F0] px-3 py-2 font-serif text-sm font-bold text-[#122238]"
                       required
                     />
                   </div>
 
-                  {/* Tahapan Transaksi (Poin 10) */}
                   <div>
-                    <label className="block text-xs font-bold text-[#375273] mb-1">
+                    <label className="block text-xs font-semibold text-[#375273] mb-1">
                       Tahap / Status Transaksi
                     </label>
                     <select
                       disabled={!isTreasurer}
                       value={form.status}
                       onChange={(e) => setForm({ ...form, status: e.target.value })}
-                      className="w-full rounded-xl border border-[#EAE0D2] bg-[#F8F5F0] px-3 py-2 text-xs font-bold"
+                      className="w-full rounded-xl border border-[#EAE0D2] bg-[#F8F5F0] px-3 py-2 text-xs font-semibold"
                     >
                       {TRANSACTION_STATUSES.map((st) => (
                         <option key={st.value} value={st.value}>
@@ -975,17 +1043,17 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Pilihan Akun Debit & Kredit (Terisi Otomatis oleh Rekomendasi, Namun Bendahara Tetap Bebas Mengubah) (Poin 9) */}
+                {/* Pilihan Akun Debit & Kredit */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl bg-[#F8F5F0] p-3.5 border border-[#EAE0D2]">
                   <div>
-                    <label className="block text-[11px] font-bold text-[#375273] mb-1">
+                    <label className="block text-[11px] font-semibold text-[#375273] mb-1">
                       Akun Debit (Keputusan Akhir Bendahara)
                     </label>
                     <select
                       disabled={!isTreasurer}
                       value={form.debitAccount}
                       onChange={(e) => setForm({ ...form, debitAccount: e.target.value })}
-                      className="w-full rounded-lg border border-[#EAE0D2] bg-white px-2.5 py-2 text-xs font-mono font-semibold"
+                      className="w-full rounded-lg border border-[#EAE0D2] bg-white px-2.5 py-2 font-serif text-xs font-semibold"
                     >
                       {Object.entries(ACCOUNT_NAMES).map(([code, name]) => (
                         <option key={code} value={code}>
@@ -995,14 +1063,14 @@ export default function App() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-[#375273] mb-1">
+                    <label className="block text-[11px] font-semibold text-[#375273] mb-1">
                       Akun Kredit (Keputusan Akhir Bendahara)
                     </label>
                     <select
                       disabled={!isTreasurer}
                       value={form.creditAccount}
                       onChange={(e) => setForm({ ...form, creditAccount: e.target.value })}
-                      className="w-full rounded-lg border border-[#EAE0D2] bg-white px-2.5 py-2 text-xs font-mono font-semibold"
+                      className="w-full rounded-lg border border-[#EAE0D2] bg-white px-2.5 py-2 font-serif text-xs font-semibold"
                     >
                       {Object.entries(ACCOUNT_NAMES).map(([code, name]) => (
                         <option key={code} value={code}>
@@ -1014,11 +1082,11 @@ export default function App() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#375273] mb-1">Uraian / Keterangan</label>
+                  <label className="block text-xs font-semibold text-[#375273] mb-1">Uraian / Keterangan</label>
                   <input
                     type="text"
                     disabled={!isTreasurer}
-                    placeholder="Contoh: Kotak amal Jumat pekan ke-3 / Pembelian AC ruang utama..."
+                    placeholder="Contoh: Penyaluran zakat mal untuk mustahik fakir..."
                     value={form.note}
                     onChange={(e) => setForm({ ...form, note: e.target.value })}
                     className="w-full rounded-xl border border-[#EAE0D2] bg-[#F8F5F0] px-3 py-2 text-xs"
@@ -1028,34 +1096,34 @@ export default function App() {
                 {isTreasurer ? (
                   <button
                     type="submit"
-                    className="w-full rounded-xl bg-[#122238] py-3 text-xs font-extrabold text-white shadow-md transition hover:bg-[#375273]"
+                    className="w-full rounded-xl bg-[#122238] py-3 text-xs font-bold text-white shadow-xs transition hover:bg-[#375273]"
                   >
                     Simpan Transaksi & Terbitkan Nota Bukti
                   </button>
                 ) : (
-                  <div className="rounded-xl bg-[#EAE0D2] p-3 text-center text-xs font-bold text-[#122238]">
-                    Anda masuk sebagai Ketua Takmir (Mode Lihat). Ubah peran ke Bendahara untuk mencatat transaksi.
+                  <div className="rounded-xl bg-[#EAE0D2] p-3 text-center text-xs font-semibold text-[#122238]">
+                    Mode Lihat (Ketua Takmir). Ubah peran ke Bendahara untuk mencatat transaksi.
                   </div>
                 )}
               </form>
             </div>
 
-            {/* Panel Kanan: Asisten Rekomendasi Akun Otomatis & Kalkulator Zakat (Poin 9) */}
+            {/* Panel Kanan: Asisten Rekomendasi Akun & Kalkulator Zakat */}
             <div className="space-y-6">
-              <div className="rounded-2xl bg-[#122238] text-white p-5 shadow-md space-y-3">
-                <div className="flex items-center gap-2 text-[#B68F4C] font-extrabold text-xs uppercase tracking-wider">
+              <div className="rounded-2xl bg-[#122238] text-white p-5 space-y-3">
+                <div className="flex items-center gap-2 text-[#B68F4C] font-bold text-xs uppercase tracking-wider">
                   <ShieldCheck className="h-4 w-4" />
                   <span>Asisten Panduan Akun Syariah</span>
                 </div>
                 <p className="text-xs text-[#EAE0D2] leading-relaxed">
                   Untuk kategori <strong>{form.category}</strong>, sistem merekomendasikan pasangan jurnal berikut:
                 </p>
-                <div className="rounded-xl bg-white/10 p-3 font-mono text-xs space-y-1.5">
+                <div className="rounded-xl bg-white/10 p-3 font-serif text-xs space-y-1.5">
                   <div>
                     <span className="text-[#B68F4C] font-bold">DEBIT :</span>{' '}
                     {currentRecommendation.debitAccount} - {ACCOUNT_NAMES[currentRecommendation.debitAccount]}
                   </div>
-                  <div>
+                  <div className="pl-5">
                     <span className="text-[#2A9D8F] font-bold">KREDIT:</span>{' '}
                     {currentRecommendation.creditAccount} - {ACCOUNT_NAMES[currentRecommendation.creditAccount]}
                   </div>
@@ -1065,9 +1133,8 @@ export default function App() {
                 </p>
               </div>
 
-              {/* Kalkulator Zakat 2.5% */}
               <div className="rounded-2xl bg-white p-5 border border-[#EAE0D2] space-y-3">
-                <div className="flex items-center gap-2 text-[#122238] font-extrabold text-sm">
+                <div className="flex items-center gap-2 text-[#122238] font-bold text-sm">
                   <Calculator className="h-4 w-4 text-[#2A9D8F]" />
                   <span>Kalkulator Zakat Mal (2,5%)</span>
                 </div>
@@ -1080,7 +1147,7 @@ export default function App() {
                 />
                 <div className="rounded-xl bg-[#EAE0D2]/50 p-3 flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#375273]">Wajib Zakat 2,5%:</span>
-                  <span className="text-sm font-extrabold text-[#122238]">{money(calculatedZakat)}</span>
+                  <span className="font-serif text-sm font-bold text-[#122238]">{money(calculatedZakat)}</span>
                 </div>
                 {isTreasurer && calculatedZakat > 0 && (
                   <button
@@ -1100,15 +1167,15 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 4: JURNAL UMUM & DAFTAR BAGAN AKUN (COA) (Poin 1) */}
+        {/* TAB 4: JURNAL UMUM (Font Times New Roman, Kolom No. Akun Terpisah, & Kredit Menjorok) */}
         {activeTab === 'journal' && (
           <div className="space-y-6">
             <div className="rounded-2xl bg-white p-6 border border-[#EAE0D2]">
-              <h2 className="text-lg font-extrabold text-[#122238] mb-1">
+              <h2 className="text-lg font-bold text-[#122238] mb-1">
                 Bagan Akun Standar Syariah (Chart of Accounts)
               </h2>
               <p className="text-xs text-[#375273] mb-4">
-                Mencakup akun Wakaf Temporer, Wakaf Permanen, Zakat Mal, Zakat Wajib, Sedekah, Hibah, dan Kotak Amal Jumat / Hari Besar Islam.
+                Standar ISAK 35, PSAK 109 (Zakat & Infak/Sedekah), dan PSAK 112 (Wakaf Permanen & Temporer).
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
                 {Object.entries(ACCOUNT_NAMES).map(([code, name]) => (
@@ -1116,57 +1183,79 @@ export default function App() {
                     key={code}
                     className="flex items-center gap-2.5 rounded-xl border border-[#EAE0D2] bg-[#F8F5F0] px-3 py-2"
                   >
-                    <span className="rounded bg-[#122238] px-2 py-0.5 font-mono font-bold text-white">
+                    <span className="rounded bg-[#122238] px-2 py-0.5 font-serif font-bold text-white">
                       {code}
                     </span>
-                    <span className="font-semibold text-[#122238]">{name}</span>
+                    <span className="font-serif text-[13px] font-semibold text-[#122238]">{name}</span>
                   </div>
                 ))}
               </div>
             </div>
 
             <div className="rounded-2xl bg-white border border-[#EAE0D2] overflow-hidden">
-              <div className="bg-[#122238] px-6 py-4 text-white">
-                <h3 className="font-bold text-base">Jurnal Umum Berpasangan (Double-Entry)</h3>
+              <div className="bg-[#122238] px-6 py-4 text-white flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-serif font-bold text-lg tracking-wide">
+                  JURNAL UMUM BERPASANGAN (DOUBLE-ENTRY)
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => exportFormattedExcel(data.transactions, data.mosqueName, maskDonors)}
+                  className="rounded-lg bg-[#B68F4C] px-3 py-1.5 text-xs font-bold text-white"
+                >
+                  Unduh Jurnal Excel (.XLS)
+                </button>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-xs border-collapse">
+                <table className="w-full border-collapse font-serif text-[14px]">
                   <thead>
-                    <tr className="bg-[#375273] text-white text-left">
-                      <th className="p-3">Tanggal</th>
-                      <th className="p-3">No. Bukti</th>
-                      <th className="p-3">Kode & Nama Akun</th>
-                      <th className="p-3 text-right">Debit (Rp)</th>
-                      <th className="p-3 text-right">Kredit (Rp)</th>
+                    <tr className="bg-[#375273] text-white font-sans text-xs">
+                      <th className="border border-[#7B93B2]/30 p-3 text-center">Tanggal</th>
+                      <th className="border border-[#7B93B2]/30 p-3 text-center">No. Bukti</th>
+                      <th className="border border-[#7B93B2]/30 p-3 text-center">No. Akun</th>
+                      <th className="border border-[#7B93B2]/30 p-3 text-left">Nama Akun & Keterangan</th>
+                      <th className="border border-[#7B93B2]/30 p-3 text-right">Debit (Rp)</th>
+                      <th className="border border-[#7B93B2]/30 p-3 text-right">Kredit (Rp)</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {data.transactions.map((t) => {
+                    {data.transactions.map((t, idx) => {
                       const dAcc = t.debitAccount || CATEGORY_INFO[t.category]?.debitAccount || '1110'
                       const cAcc = t.creditAccount || CATEGORY_INFO[t.category]?.creditAccount || '4210'
+                      const rowBg = idx % 2 === 0 ? 'bg-white' : 'bg-[#F8F5F0]'
                       return (
                         <React.Fragment key={t.id}>
-                          <tr className="bg-white border-t border-[#EAE0D2]">
-                            <td className="p-3 font-medium" rowSpan={2}>
+                          {/* Baris Debit: Rata Kiri */}
+                          <tr className={`${rowBg} border-t border-[#EAE0D2]`}>
+                            <td className="border border-[#EAE0D2] p-3 text-center align-middle" rowSpan={2}>
                               {t.date}
                             </td>
-                            <td className="p-3 font-mono font-bold text-[#375273]" rowSpan={2}>
+                            <td className="border border-[#EAE0D2] p-3 text-center align-middle font-bold text-[#375273]" rowSpan={2}>
                               {t.receiptNo || t.id}
                             </td>
-                            <td className="p-3 font-semibold text-[#122238]">
-                              {dAcc} - {ACCOUNT_NAMES[dAcc] || t.category}
+                            <td className="border border-[#EAE0D2] p-3 text-center font-bold text-[#122238]">
+                              {dAcc}
                             </td>
-                            <td className="p-3 text-right font-bold text-[#122238]">
+                            <td className="border border-[#EAE0D2] p-3 text-left font-bold text-[#122238]">
+                              {ACCOUNT_NAMES[dAcc] || t.category}
+                            </td>
+                            <td className="border border-[#EAE0D2] p-3 text-right font-bold text-[#122238]">
                               {money(t.amount)}
                             </td>
-                            <td className="p-3 text-right text-[#7B93B2]">-</td>
+                            <td className="border border-[#EAE0D2] p-3 text-right text-[#7B93B2]">-</td>
                           </tr>
-                          <tr className="bg-[#F8F5F0] border-b border-[#EAE0D2]">
-                            <td className="p-3 pl-8 font-semibold text-[#375273]">
-                              {cAcc} - {ACCOUNT_NAMES[cAcc] || t.category}
+                          {/* Baris Kredit: Condong / Menjorok ke Kanan */}
+                          <tr className={`${rowBg} border-b border-[#EAE0D2]`}>
+                            <td className="border border-[#EAE0D2] p-3 text-center font-bold text-[#375273]">
+                              {cAcc}
                             </td>
-                            <td className="p-3 text-right text-[#7B93B2]">-</td>
-                            <td className="p-3 text-right font-bold text-[#122238]">
+                            <td className="border border-[#EAE0D2] py-3 pr-3 pl-10 text-left text-[#375273]">
+                              {ACCOUNT_NAMES[cAcc] || t.category}
+                              <div className="font-sans text-[11px] italic text-[#7B93B2]">
+                                ({t.party} — {t.note || t.category})
+                              </div>
+                            </td>
+                            <td className="border border-[#EAE0D2] p-3 text-right text-[#7B93B2]">-</td>
+                            <td className="border border-[#EAE0D2] p-3 text-right font-bold text-[#122238]">
                               {money(t.amount)}
                             </td>
                           </tr>
@@ -1192,7 +1281,7 @@ export default function App() {
                     ...prev,
                     parties: [...prev.parties, { id: `p-${Date.now()}`, ...newParty }],
                   }))
-                  setNewParty({ name: '', type: 'Donatur / Muzakki', contact: '' })
+                  setNewParty({ name: '', type: 'Mustahik', contact: '' })
                 }}
                 className="rounded-2xl bg-white p-5 border border-[#EAE0D2] grid grid-cols-1 sm:grid-cols-4 gap-3"
               >
@@ -1209,11 +1298,11 @@ export default function App() {
                   onChange={(e) => setNewParty({ ...newParty, type: e.target.value })}
                   className="rounded-xl border border-[#EAE0D2] bg-[#F8F5F0] px-3 py-2 text-xs"
                 >
-                  <option>Donatur / Muzakki</option>
-                  <option>Wakif</option>
-                  <option>Vendor / Toko</option>
-                  <option>Mustahik</option>
-                  <option>Pengurus</option>
+                  <option value="Mustahik">Mustahik</option>
+                  <option value="Donatur / Muzakki">Donatur / Muzakki</option>
+                  <option value="Wakif">Wakif</option>
+                  <option value="Vendor / Toko">Vendor / Toko</option>
+                  <option value="Pengurus">Pengurus</option>
                 </select>
                 <input
                   type="text"
@@ -1242,7 +1331,7 @@ export default function App() {
                       </span>
                       <span className="text-[11px] font-bold text-[#2A9D8F]">{count} Transaksi</span>
                     </div>
-                    <h4 className="font-extrabold text-sm text-[#122238]">{p.name}</h4>
+                    <h4 className="font-bold text-sm text-[#122238]">{p.name}</h4>
                     <p className="text-xs text-[#375273]">Kontak: {p.contact || '-'}</p>
                   </div>
                 )
@@ -1251,32 +1340,32 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 6: LAPORAN KEUANGAN SYARIAH (ISAK 35, PSAK 109, PSAK 112) */}
+        {/* TAB 6: LAPORAN KEUANGAN SYARIAH (Font Times New Roman Formal) */}
         {activeTab === 'reports' && (
-          <div id="printable-area" className="rounded-2xl bg-white p-6 sm:p-8 border border-[#EAE0D2] space-y-6">
+          <div id="printable-area" className="rounded-2xl bg-white p-6 sm:p-8 border border-[#EAE0D2] font-serif space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#122238] pb-4">
               <div>
-                <h2 className="text-xl font-extrabold text-[#122238]">{data.mosqueName}</h2>
-                <p className="text-xs text-[#375273]">
+                <h2 className="text-2xl font-bold text-[#122238]">{data.mosqueName}</h2>
+                <p className="text-sm text-[#375273]">
                   Laporan Posisi Keuangan & Perubahan Dana (ISAK 35 • PSAK 109 • PSAK 112)
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="no-print inline-flex items-center gap-2 rounded-xl bg-[#122238] px-4 py-2 text-xs font-bold text-white"
+                className="no-print inline-flex items-center gap-2 rounded-xl bg-[#122238] px-4 py-2 font-sans text-xs font-bold text-white"
               >
                 <Printer className="h-4 w-4" />
                 Cetak Laporan Keuangan
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
               <div className="rounded-xl border border-[#EAE0D2] overflow-hidden">
                 <div className="bg-[#375273] text-white px-4 py-2.5 font-bold">
                   1. Laporan Posisi Keuangan (Neraca ISAK 35)
                 </div>
-                <div className="p-4 space-y-2">
+                <div className="p-4 space-y-2.5">
                   <div className="flex justify-between font-bold text-[#122238]">
                     <span>ASET LANCAR (Kas & Bank Syariah)</span>
                     <span>{money(balances.totalCash)}</span>
@@ -1302,7 +1391,7 @@ export default function App() {
                     <span>Saldo Dana Wakaf Permanen (PSAK 112)</span>
                     <span className="font-bold">{money(balances.waqfPermanent)}</span>
                   </div>
-                  <div className="flex justify-between bg-[#EAE0D2] p-2 rounded font-extrabold text-[#122238]">
+                  <div className="flex justify-between bg-[#EAE0D2] p-2.5 rounded font-bold text-[#122238]">
                     <span>TOTAL LIABILITAS & ASET NETO</span>
                     <span>{money(balances.totalCash)}</span>
                   </div>
@@ -1313,11 +1402,11 @@ export default function App() {
                 <div className="bg-[#122238] text-white px-4 py-2.5 font-bold">
                   2. Ringkasan Dana ZIS & Wakaf (PSAK 109 & 112)
                 </div>
-                <div className="p-4 space-y-2.5">
+                <div className="p-4 space-y-3">
                   <p className="text-[#375273] leading-relaxed">
                     Seluruh dana Zakat dipisahkan dari dana operasional masjid dan disalurkan khusus kepada 8 golongan asnaf. Wakaf temporer dicatat sebagai kewajiban hingga tanggal jatuh tempo dikonfirmasi bersama Wakif.
                   </p>
-                  <div className="rounded-lg bg-[#F8F5F0] p-3 border border-[#EAE0D2] space-y-1">
+                  <div className="rounded-lg bg-[#F8F5F0] p-3.5 border border-[#EAE0D2] space-y-1.5">
                     <div className="flex justify-between">
                       <span>Total Penyaluran & Beban Periode Ini:</span>
                       <span className="font-bold text-red-700">{money(balances.totalExpense)}</span>
@@ -1334,23 +1423,23 @@ export default function App() {
         )}
       </main>
 
-      {/* MODAL 1: VERIFIKASI PIN BENDAHARA (Poin 4) */}
+      {/* MODAL VERIFIKASI PIN BENDAHARA */}
       {showPinModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <form
             onSubmit={verifyTreasurerPin}
             className="w-full max-w-sm rounded-2xl bg-white p-6 border border-[#EAE0D2] shadow-xl space-y-4"
           >
-            <div className="flex items-center gap-2 text-[#122238] font-extrabold">
+            <div className="flex items-center gap-2 text-[#122238] font-bold">
               <UserCheck className="h-5 w-5 text-[#B68F4C]" />
               <span>Verifikasi Akses Bendahara</span>
             </div>
             <p className="text-xs text-[#375273]">
-              Masukkan PIN Bendahara untuk mengaktifkan hak akses edit, koreksi jurnal, dan pencatatan keuangan.
+              Masukkan PIN Bendahara untuk mengaktifkan hak akses edit dan pencatatan keuangan.
             </p>
             <input
               type="password"
-              placeholder="Masukkan PIN (Default: 123456)"
+              placeholder="PIN Default: 123456"
               value={pinInput}
               onChange={(e) => setPinInput(e.target.value)}
               className="w-full rounded-xl border border-[#EAE0D2] bg-[#F8F5F0] px-3 py-2 text-sm font-bold text-center tracking-widest"
@@ -1361,7 +1450,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setShowPinModal(false)}
-                className="px-4 py-2 text-xs font-bold text-[#375273]"
+                className="px-4 py-2 text-xs font-semibold text-[#375273]"
               >
                 Batal
               </button>
@@ -1369,21 +1458,21 @@ export default function App() {
                 type="submit"
                 className="rounded-xl bg-[#122238] px-4 py-2 text-xs font-bold text-white"
               >
-                Masuk Sebagai Bendahara
+                Masuk
               </button>
             </div>
           </form>
         </div>
       )}
 
-      {/* MODAL 2: JURNAL KOREKSI TERHUBUNG (Poin 8) */}
+      {/* MODAL JURNAL KOREKSI TERHUBUNG */}
       {correctingTrx && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <form
             onSubmit={handleSubmitCorrection}
             className="w-full max-w-lg rounded-2xl bg-white p-6 border border-[#EAE0D2] shadow-2xl space-y-4"
           >
-            <div className="flex items-center gap-2 text-[#122238] font-extrabold">
+            <div className="flex items-center gap-2 text-[#122238] font-bold">
               <Edit3 className="h-5 w-5 text-[#B68F4C]" />
               <span>Buat Jurnal Koreksi Terhubung</span>
             </div>
@@ -1392,25 +1481,23 @@ export default function App() {
                 <strong>Transaksi Asal:</strong> {correctingTrx.receiptNo || correctingTrx.id} ({correctingTrx.category})
               </p>
               <p>
-                <strong>Nominal Tercatat Sebelumnya:</strong> {money(correctingTrx.amount)}
+                <strong>Nominal Sebelumnya:</strong> {money(correctingTrx.amount)}
               </p>
             </div>
-
             <div>
-              <label className="block text-xs font-bold text-[#375273] mb-1">
+              <label className="block text-xs font-semibold text-[#375273] mb-1">
                 Nominal Seharusnya yang Benar (Rp)
               </label>
               <input
                 type="number"
                 value={correctionForm.amount}
                 onChange={(e) => setCorrectionForm({ ...correctionForm, amount: e.target.value })}
-                className="w-full rounded-xl border border-[#EAE0D2] bg-white px-3 py-2 text-sm font-bold"
+                className="w-full rounded-xl border border-[#EAE0D2] bg-white px-3 py-2 font-serif text-sm font-bold"
                 required
               />
             </div>
-
             <div>
-              <label className="block text-xs font-bold text-[#375273] mb-1">Alasan & Keterangan Koreksi</label>
+              <label className="block text-xs font-semibold text-[#375273] mb-1">Alasan Koreksi</label>
               <input
                 type="text"
                 value={correctionForm.note}
@@ -1419,12 +1506,11 @@ export default function App() {
                 required
               />
             </div>
-
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setCorrectingTrx(null)}
-                className="px-4 py-2 text-xs font-bold text-[#375273]"
+                className="px-4 py-2 text-xs font-semibold text-[#375273]"
               >
                 Batal
               </button>
@@ -1432,18 +1518,18 @@ export default function App() {
                 type="submit"
                 className="rounded-xl bg-[#B68F4C] px-4 py-2 text-xs font-bold text-white"
               >
-                Simpan Jurnal Koreksi
+                Simpan Koreksi
               </button>
             </div>
           </form>
         </div>
       )}
 
-      {/* MODAL 3: KONFIRMASI JATUH TEMPO WAKAF TEMPORER (Poin 2) */}
+      {/* MODAL KONFIRMASI WAKAF TEMPORER */}
       {resolvingWakafTrx && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div className="w-full max-w-lg rounded-2xl bg-white p-6 border border-[#EAE0D2] shadow-2xl space-y-4">
-            <div className="flex items-center gap-2 text-[#122238] font-extrabold">
+            <div className="flex items-center gap-2 text-[#122238] font-bold">
               <Clock className="h-5 w-5 text-[#B68F4C]" />
               <span>Konfirmasi Keputusan Wakaf Temporer</span>
             </div>
@@ -1452,7 +1538,6 @@ export default function App() {
               <strong>{money(resolvingWakafTrx.amount)}</strong> • Jatuh Tempo:{' '}
               <strong>{resolvingWakafTrx.dueDate}</strong>
             </p>
-
             <div className="space-y-2.5">
               <div className="rounded-xl border border-[#EAE0D2] p-3 bg-[#F8F5F0] flex items-center justify-between gap-2">
                 <div>
@@ -1477,18 +1562,16 @@ export default function App() {
                   </button>
                 </div>
               </div>
-
               <button
                 type="button"
                 onClick={() => handleWakafDecision('CONVERT_PERMANENT')}
                 className="w-full text-left rounded-xl border border-[#2A9D8F] bg-[#2A9D8F]/10 p-3 hover:bg-[#2A9D8F]/20"
               >
-                <p className="text-xs font-bold text-[#122238]">2. Ubah Menjadi Wakaf Permanen (Mu&apos;abbad)</p>
+                <p className="text-xs font-bold text-[#122238]">2. Ubah Menjadi Wakaf Permanen</p>
                 <p className="text-[11px] text-[#375273]">
-                  Otomatis membuat jurnal reklasifikasi dari Liabilitas Wakaf Temporer (2130) ke Wakaf Permanen (4310).
+                  Reklasifikasi Liabilitas Wakaf Temporer (2130) ke Wakaf Permanen (4310).
                 </p>
               </button>
-
               <button
                 type="button"
                 onClick={() => handleWakafDecision('RETURN')}
@@ -1496,16 +1579,15 @@ export default function App() {
               >
                 <p className="text-xs font-bold text-[#122238]">3. Kembalikan Pokok Wakaf ke Wakif</p>
                 <p className="text-[11px] text-[#375273]">
-                  Otomatis mencatat jurnal pelunasan Liabilitas Wakaf Temporer (2130) dan pengeluaran Rekening Wakaf (1140).
+                  Pelunasan Liabilitas Wakaf Temporer (2130) dan pengeluaran Rekening Wakaf (1140).
                 </p>
               </button>
             </div>
-
             <div className="text-right">
               <button
                 type="button"
                 onClick={() => setResolvingWakafTrx(null)}
-                className="px-4 py-1.5 text-xs font-bold text-[#375273]"
+                className="px-4 py-1.5 text-xs font-semibold text-[#375273]"
               >
                 Tutup
               </button>
@@ -1514,7 +1596,7 @@ export default function App() {
         </div>
       )}
 
-      {/* MODAL 4: NOTA / INVOICE RESMI + KIRIM WA & EMAIL (Poin 5) */}
+      {/* MODAL NOTA / INVOICE */}
       <ReceiptModal
         transaction={selectedReceiptTrx}
         mosqueName={data.mosqueName}
