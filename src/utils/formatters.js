@@ -1,6 +1,5 @@
 import { ACCOUNT_NAMES, CATEGORY_INFO, TRANSACTION_STATUSES } from '../constants/accountingConfig'
 
-// Format mata uang Rupiah
 export function money(value) {
   const num = Number(value) || 0
   return new Intl.NumberFormat('id-ID', {
@@ -11,7 +10,6 @@ export function money(value) {
   }).format(num)
 }
 
-// Menghitung tanggal berakhirnya Wakaf Temporer berdasarkan tanggal mulai + durasi tahun
 export function calculateDueDate(startDateStr, durationYears) {
   if (!startDateStr || !durationYears) return ''
   const date = new Date(startDateStr)
@@ -20,7 +18,6 @@ export function calculateDueDate(startDateStr, durationYears) {
   return date.toISOString().slice(0, 10)
 }
 
-// Menghitung sisa hari menuju jatuh tempo & status pengingat 3 bulan (90 hari) s/d 1 minggu (7 hari)
 export function getWakafReminderStatus(dueDateStr) {
   if (!dueDateStr) return null
   const today = new Date()
@@ -70,107 +67,124 @@ export function getWakafReminderStatus(dueDateStr) {
   }
 }
 
-// Membuat nomor bukti transaksi otomatis
 export function generateReceiptNumber(dateStr, index) {
   const cleanDate = (dateStr || new Date().toISOString().slice(0, 10)).replace(/-/g, '')
   const seq = String(index).padStart(4, '0')
   return `INV/MSJ/${cleanDate}/${seq}`
 }
 
-// Ekspor Database ke File Excel (.xls) Terformat Rapi Berwarna sesuai Buku Besar Akuntansi
 export function exportFormattedExcel(transactions, mosqueName, maskDonors = false) {
+  const safeList = Array.isArray(transactions) ? transactions : []
   const todayStr = new Date().toISOString().slice(0, 10)
+  const fileName = `Buku_Besar_SIA_${(mosqueName || 'Masjid').replace(/\s+/g, '_')}_${todayStr}.xlsx`
+
+  const rows = [
+    [`${(mosqueName || 'MASJID').toUpperCase()} — JURNAL UMUM & BUKU BESAR SYARIAH`],
+    [`Standar Pelaporan: ISAK 35 • PSAK 109 (ZIS) • PSAK 112 (Wakaf) • Amanah Kurban | Dicetak: ${todayStr}`],
+    [],
+    [
+      'Tanggal',
+      'No. Bukti',
+      'Pihak Ketiga',
+      'Keterangan Transaksi',
+      'No. Akun',
+      'Nama Akun (Kredit Menjorok)',
+      'Debit (Rp)',
+      'Kredit (Rp)',
+      'Status Tahapan',
+    ],
+  ]
+
   let totalDebit = 0
   let totalKredit = 0
 
-  const rowsHtml = transactions
-    .map((t, idx) => {
-      const catInfo = CATEGORY_INFO[t.category] || {}
-      const dAcc = t.debitAccount || catInfo.debitAccount || '1110'
-      const cAcc = t.creditAccount || catInfo.creditAccount || '4210'
-      const dName = ACCOUNT_NAMES[dAcc] || t.category
-      const cName = ACCOUNT_NAMES[cAcc] || t.category
-      const amt = Number(t.amount) || 0
-      totalDebit += amt
-      totalKredit += amt
+  safeList.forEach((t) => {
+    const catInfo = CATEGORY_INFO[t.category] || {}
+    const dAcc = t.debitAccount || catInfo.debitAccount || '1110'
+    const cAcc = t.creditAccount || catInfo.creditAccount || '4210'
+    const dName = ACCOUNT_NAMES[dAcc] || t.category
+    const cName = ACCOUNT_NAMES[cAcc] || t.category
+    const amt = Number(t.amount) || 0
+    totalDebit += amt
+    totalKredit += amt
 
-      const partyName = maskDonors && t.type === 'income' ? 'Hamba Allah' : t.party
-      const statusLabel =
-        TRANSACTION_STATUSES.find((s) => s.value === (t.status || 'SELESAI'))?.label || 'Sudah Selesai'
-      const bg = idx % 2 === 0 ? '#FFFFFF' : '#F8F5F0'
+    const partyName = maskDonors && t.type === 'income' ? 'Hamba Allah' : t.party
+    const statusLabel =
+      TRANSACTION_STATUSES.find((s) => s.value === (t.status || 'SELESAI'))?.label || 'Sudah Selesai'
 
-      return `
-        <tr style="background-color:${bg};">
-          <td rowspan="2" style="border:1px solid #94A3B8; padding:6px; text-align:center; vertical-align:middle;">${t.date}</td>
-          <td rowspan="2" style="border:1px solid #94A3B8; padding:6px; text-align:center; vertical-align:middle; font-weight:bold; color:#122238;">${t.receiptNo || t.id}</td>
-          <td rowspan="2" style="border:1px solid #94A3B8; padding:6px; text-align:left; vertical-align:middle;">${partyName}</td>
-          <td rowspan="2" style="border:1px solid #94A3B8; padding:6px; text-align:left; vertical-align:middle;">${t.category}${t.note ? ' - ' + t.note : ''}${t.dueDate ? ' (Tenor ' + (t.wakafDuration || 1) + ' Thn, Jatuh Tempo: ' + t.dueDate + ')' : ''}</td>
-          <td style="border:1px solid #94A3B8; padding:6px; text-align:center; font-weight:bold; color:#122238;">${dAcc}</td>
-          <td style="border:1px solid #94A3B8; padding:6px; text-align:left; color:#122238;">${dName}</td>
-          <td style="border:1px solid #94A3B8; padding:6px; text-align:right; font-weight:bold; color:#122238;">${amt.toLocaleString('id-ID')}</td>
-          <td style="border:1px solid #94A3B8; padding:6px; text-align:right; color:#7B93B2;">-</td>
-          <td rowspan="2" style="border:1px solid #94A3B8; padding:6px; text-align:center; vertical-align:middle;">${statusLabel}</td>
-        </tr>
-        <tr style="background-color:${bg};">
-          <td style="border:1px solid #94A3B8; padding:6px; text-align:center; font-weight:bold; color:#375273;">${cAcc}</td>
-          <td style="border:1px solid #94A3B8; padding:6px 6px 6px 28px; text-align:left; color:#375273;">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${cName}</td>
-          <td style="border:1px solid #94A3B8; padding:6px; text-align:right; color:#7B93B2;">-</td>
-          <td style="border:1px solid #94A3B8; padding:6px; text-align:right; font-weight:bold; color:#122238;">${amt.toLocaleString('id-ID')}</td>
-        </tr>
-      `
-    })
-    .join('')
+    const qurbanDetail = t.qurbanGroup
+      ? ` [Kelompok Kurban: ${t.qurbanGroup}${t.qurbanMembers?.length ? ' - Peserta: ' + t.qurbanMembers.join(', ') : ''}]`
+      : ''
+    const wakafDetail = t.dueDate
+      ? ` (Tenor ${t.wakafDuration || 1} Thn, Jatuh Tempo: ${t.dueDate})`
+      : ''
 
-  const html = `
-    <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
-    <head>
-      <meta charset="utf-8" />
-      <style>
-        body { font-family: "Times New Roman", Calibri, serif; font-size: 11pt; }
-        table { border-collapse: collapse; width: 100%; }
-      </style>
-    </head>
-    <body>
-      <table>
-        <tr>
-          <td colspan="9" style="background-color:#122238; color:#FFFFFF; font-size:15pt; font-weight:bold; padding:12px; text-align:center;">
-            ${mosqueName.toUpperCase()} — JURNAL UMUM & DATABASE BUKU BESAR SYARIAH
-          </td>
-        </tr>
-        <tr>
-          <td colspan="9" style="background-color:#EAE0D2; color:#122238; font-size:10pt; font-weight:bold; padding:6px; text-align:center;">
-            Standar Pelaporan: ISAK 35 • PSAK 109 (ZIS) • PSAK 112 (Wakaf) | Dicetak: ${todayStr}
-          </td>
-        </tr>
-        <tr><td colspan="9" style="height:6px;"></td></tr>
-        <tr style="background-color:#375273; color:#FFFFFF; font-weight:bold; text-align:center;">
-          <th style="border:1px solid #122238; padding:8px;">Tanggal</th>
-          <th style="border:1px solid #122238; padding:8px;">No. Bukti</th>
-          <th style="border:1px solid #122238; padding:8px;">Pihak Ketiga</th>
-          <th style="border:1px solid #122238; padding:8px;">Keterangan Transaksi</th>
-          <th style="border:1px solid #122238; padding:8px;">No. Akun</th>
-          <th style="border:1px solid #122238; padding:8px;">Nama Akun (Kredit Menjorok)</th>
-          <th style="border:1px solid #122238; padding:8px;">Debit (Rp)</th>
-          <th style="border:1px solid #122238; padding:8px;">Kredit (Rp)</th>
-          <th style="border:1px solid #122238; padding:8px;">Status Tahapan</th>
-        </tr>
-        ${rowsHtml}
-        <tr style="background-color:#EAE0D2; font-weight:bold; color:#122238;">
-          <td colspan="6" style="border:1px solid #122238; padding:8px; text-align:right;">TOTAL MUTASI DEBIT & KREDIT</td>
-          <td style="border:1px solid #122238; padding:8px; text-align:right;">${totalDebit.toLocaleString('id-ID')}</td>
-          <td style="border:1px solid #122238; padding:8px; text-align:right;">${totalKredit.toLocaleString('id-ID')}</td>
-          <td style="border:1px solid #122238; padding:8px; text-align:center;">SEIMBANG</td>
-        </tr>
-      </table>
-    </body>
-    </html>
-  `
+    // Baris 1: Akun Debit (rata kiri)
+    rows.push([
+      t.date,
+      t.receiptNo || t.id,
+      partyName,
+      `${t.category}${t.note ? ' - ' + t.note : ''}${qurbanDetail}${wakafDetail}`,
+      dAcc,
+      dName,
+      amt,
+      '',
+      statusLabel,
+    ])
 
-  const blob = new Blob(['\ufeff', html], { type: 'application/vnd.ms-excel;charset=utf-8' })
+    // Baris 2: Akun Kredit (menjorok ke kanan)
+    rows.push([
+      '',
+      '',
+      '',
+      '',
+      cAcc,
+      `      ${cName}`,
+      '',
+      amt,
+      '',
+    ])
+  })
+
+  rows.push([
+    '',
+    '',
+    '',
+    '',
+    '',
+    'TOTAL MUTASI DEBIT & KREDIT',
+    totalDebit,
+    totalKredit,
+    'SEIMBANG',
+  ])
+
+  if (window.XLSX) {
+    const wb = window.XLSX.utils.book_new()
+    const ws = window.XLSX.utils.aoa_to_sheet(rows)
+    ws['!cols'] = [
+      { wch: 13 },
+      { wch: 22 },
+      { wch: 22 },
+      { wch: 42 },
+      { wch: 10 },
+      { wch: 42 },
+      { wch: 16 },
+      { wch: 16 },
+      { wch: 20 },
+    ]
+    window.XLSX.utils.book_append_sheet(wb, ws, 'Buku Besar Masjid')
+    window.XLSX.writeFile(wb, fileName)
+    return
+  }
+
+  const csv = rows.map((r) => r.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\n')
+  const blob = new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8;' })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = `Buku_Besar_SIA_${mosqueName.replace(/\s+/g, '_')}_${todayStr}.xls`
+  link.download = fileName.replace('.xlsx', '.csv')
+  document.body.appendChild(link)
   link.click()
+  document.body.removeChild(link)
   URL.revokeObjectURL(url)
 }
