@@ -9,6 +9,7 @@ import {
   Eye,
   EyeOff,
   FileSpreadsheet,
+  HeartHandshake,
   LayoutDashboard,
   Lock,
   PlusCircle,
@@ -50,7 +51,7 @@ import {
 import DatabaseLedger from './components/DatabaseLedger'
 import ReceiptModal from './components/ReceiptModal'
 
-const STORAGE_KEY = 'sia-masjid-data-v3'
+const STORAGE_KEY = 'sia-masjid-data-v4'
 const TREASURER_PIN = '123456'
 const CURRENT_YEAR = new Date().getFullYear()
 const PREV_YEAR = CURRENT_YEAR - 1
@@ -61,32 +62,31 @@ function makeDemoData() {
   futureSoon.setDate(futureSoon.getDate() + 24)
   const dueSoonStr = futureSoon.toISOString().slice(0, 10)
 
-  // Data Uji Coba Lengkap: Tahun Sebelumnya (2025) & Tahun Berjalan (2026)
   const seedRows = [
-    // Transaksi Tahun Sebelumnya (2025)
-    [`${PREV_YEAR}-03-15`, 'income', 'Zakat Fitrah / Wajib', 'Keluarga Hidayat', 6500000, 'Dana Zakat', '', null, 'SELESAI', 'Zakat fitrah Ramadhan tahun lalu'],
-    [`${PREV_YEAR}-06-17`, 'income', 'Kotak Amal Idul Fitri / Adha / PHBI', 'Jamaah Jumat', 8200000, 'Tanpa Pembatasan', '', null, 'SELESAI', 'Kotak amal Shalat Idul Adha'],
-    [`${PREV_YEAR}-08-20`, 'income', 'Wakaf Permanen', 'Bapak Ahmad Fauzi', 20000000, 'Wakaf Permanen', '', null, 'SELESAI', 'Wakaf perluasan tempat wudu'],
-    [`${PREV_YEAR}-10-05`, 'expense', 'Penyaluran ZIS', 'Ibu Siti Aminah', 4000000, 'Dana Zakat', '', null, 'SELESAI', 'Penyaluran zakat kepada mustahik fakir'],
-    [`${PREV_YEAR}-12-12`, 'expense', 'Pembelian Operasional', 'Toko Berkah Jaya', 3100000, 'Tanpa Pembatasan', '', null, 'SELESAI', 'Perawatan AC dan kebersihan akhir tahun'],
+    [`${PREV_YEAR}-03-15`, 'income', 'Zakat Fitrah / Wajib', 'Keluarga Hidayat', 6500000, 'Dana Zakat', '', null, 'SELESAI', 'Zakat fitrah Ramadhan tahun lalu', null, []],
+    [`${PREV_YEAR}-06-17`, 'income', 'Kotak Amal Idul Fitri / Adha / PHBI', 'Jamaah Jumat', 8200000, 'Tanpa Pembatasan', '', null, 'SELESAI', 'Kotak amal Shalat Idul Adha', null, []],
+    [`${PREV_YEAR}-08-20`, 'income', 'Wakaf Permanen', 'Bapak Ahmad Fauzi', 20000000, 'Wakaf Permanen', '', null, 'SELESAI', 'Wakaf perluasan tempat wudu', null, []],
+    [`${PREV_YEAR}-10-05`, 'expense', 'Penyaluran ZIS', 'Ibu Siti Aminah', 4000000, 'Dana Zakat', '', null, 'SELESAI', 'Penyaluran zakat mustahik fakir', null, []],
 
-    // Transaksi Tahun Berjalan (2026)
-    [`${CURRENT_YEAR}-01-12`, 'income', 'Zakat Fitrah / Wajib', 'Keluarga Hidayat', 8500000, 'Dana Zakat', '', null, 'SELESAI', 'Zakat fitrah keluarga'],
-    [`${CURRENT_YEAR}-02-16`, 'income', 'Kotak Amal Jumat', 'Jamaah Jumat', 6200000, 'Tanpa Pembatasan', '', null, 'SELESAI', 'Hasil kotak amal Jumat pekan ke-2'],
-    [`${CURRENT_YEAR}-03-09`, 'income', 'Wakaf Permanen', 'Bapak Ahmad Fauzi', 15000000, 'Wakaf Permanen', '', null, 'SELESAI', 'Wakaf tunai pengembangan lahan'],
-    [`${CURRENT_YEAR}-04-14`, 'expense', 'Pembelian Operasional', 'Toko Berkah Jaya', 2400000, 'Tanpa Pembatasan', '', null, 'LAGI_DI_JALAN', 'Pengadaan karpet saf depan'],
-    [`${CURRENT_YEAR}-05-07`, 'income', 'Zakat Mal', 'Hamba Allah', 12000000, 'Dana Zakat', '', null, 'SELESAI', 'Zakat penghasilan & simpanan'],
-    [`${CURRENT_YEAR}-06-25`, 'expense', 'Kafalah Marbot & Pengurus', 'Marbot Masjid', 3000000, 'Tanpa Pembatasan', '', null, 'SELESAI', 'Kafalah bulanan pengurus'],
-    [`${CURRENT_YEAR}-07-18`, 'income', 'Kotak Amal Idul Fitri / Adha / PHBI', 'Jamaah Jumat', 9400000, 'Tanpa Pembatasan', '', null, 'SELESAI', 'Kotak amal Shalat Id'],
-    [`${CURRENT_YEAR}-08-11`, 'expense', 'Penyaluran ZIS', 'Ibu Siti Aminah', 2500000, 'Dana Zakat', '', null, 'SELESAI', 'Santunan mustahik asnaf fakir'],
-    [`${CURRENT_YEAR}-09-20`, 'income', 'Hibah / Donasi', 'Keluarga Hidayat', 5000000, 'Tanpa Pembatasan', '', null, 'SELESAI', 'Hibah operasional dakwah'],
-    [`${CURRENT_YEAR}-10-08`, 'income', 'Wakaf Temporer', 'Bapak Ahmad Fauzi', 10000000, 'Wakaf Temporer', dueSoonStr, 2, 'SEDANG_BERLANGSUNG', 'Wakaf temporer modal usaha umat 2 tahun'],
-    [`${CURRENT_YEAR}-11-16`, 'expense', 'Pembelian Operasional', 'CV Sinar Bersih', 1800000, 'Tanpa Pembatasan', '', null, 'LAGI_DIPESAN', 'Pemesanan sound system mimbar'],
+    [`${CURRENT_YEAR}-01-12`, 'income', 'Zakat Fitrah / Wajib', 'Keluarga Hidayat', 8500000, 'Dana Zakat', '', null, 'SELESAI', 'Zakat fitrah keluarga', null, []],
+    [`${CURRENT_YEAR}-02-16`, 'income', 'Kotak Amal Jumat', 'Jamaah Jumat', 6200000, 'Tanpa Pembatasan', '', null, 'SELESAI', 'Hasil kotak amal Jumat pekan ke-2', null, []],
+    [`${CURRENT_YEAR}-03-09`, 'income', 'Wakaf Permanen', 'Bapak Ahmad Fauzi', 15000000, 'Wakaf Permanen', '', null, 'SELESAI', 'Wakaf tunai pengembangan lahan', null, []],
+    [`${CURRENT_YEAR}-04-14`, 'expense', 'Pembelian Operasional', 'Toko Berkah Jaya', 2400000, 'Tanpa Pembatasan', '', null, 'LAGI_DI_JALAN', 'Pengadaan karpet saf depan', null, []],
+    [`${CURRENT_YEAR}-05-07`, 'income', 'Zakat Mal', 'Hamba Allah', 12000000, 'Dana Zakat', '', null, 'SELESAI', 'Zakat penghasilan & simpanan', null, []],
+    [`${CURRENT_YEAR}-05-20`, 'income', 'Kurban Kambing (Individu)', 'Bapak Ahmad Fauzi', 3500000, 'Amanah Kurban', '', null, 'SELESAI', 'Kurban 1 ekor kambing (Individu)', 'Kambing Mandiri #1', ['Bapak Ahmad Fauzi']],
+    [`${CURRENT_YEAR}-05-22`, 'income', 'Kurban Sapi Patungan (1/7 Bagian)', 'Keluarga Hidayat', 3200000, 'Amanah Kurban', '', null, 'SELESAI', 'Patungan 1/7 Sapi Limosin', 'Grup Sapi #1', ['Bapak Hidayat']],
+    [`${CURRENT_YEAR}-05-23`, 'income', 'Kurban Sapi Patungan (1/7 Bagian)', 'Bapak Hasan Basri', 3200000, 'Amanah Kurban', '', null, 'SELESAI', 'Patungan 1/7 Sapi Limosin', 'Grup Sapi #1', ['Bapak Hasan Basri']],
+    [`${CURRENT_YEAR}-06-25`, 'expense', 'Kafalah Marbot & Pengurus', 'Marbot Masjid', 3000000, 'Tanpa Pembatasan', '', null, 'SELESAI', 'Kafalah bulanan pengurus', null, []],
+    [`${CURRENT_YEAR}-08-11`, 'expense', 'Penyaluran ZIS', 'Ibu Siti Aminah', 2500000, 'Dana Zakat', '', null, 'SELESAI', 'Santunan mustahik asnaf fakir', null, []],
+    [`${CURRENT_YEAR}-10-08`, 'income', 'Wakaf Temporer', 'Bapak Ahmad Fauzi', 10000000, 'Wakaf Temporer', dueSoonStr, 2, 'SEDANG_BERLANGSUNG', 'Wakaf temporer modal usaha umat 2 tahun', null, []],
   ]
 
   const rows = seedRows
     .map(
-      ([date, type, category, party, amount, restriction, dueDate, wakafDuration, status, note], idx) => {
+      (
+        [date, type, category, party, amount, restriction, dueDate, wakafDuration, status, note, qurbanGroup, qurbanMembers],
+        idx
+      ) => {
         const catInfo = CATEGORY_INFO[category] || {}
         return {
           id: `TRX-${idx + 1}`,
@@ -102,6 +102,8 @@ function makeDemoData() {
           wakafResolution: 'ACTIVE',
           status,
           note,
+          qurbanGroup,
+          qurbanMembers,
           debitAccount: catInfo.debitAccount || '1110',
           creditAccount: catInfo.creditAccount || '4210',
         }
@@ -109,17 +111,11 @@ function makeDemoData() {
     )
     .reverse()
 
-  const extraParties = [
-    ...PARTY_SEED,
-    { id: 'p9', name: 'Bapak Hasan Basri (Mustahik)', type: 'Mustahik', contact: '081999888777' },
-    { id: 'p10', name: 'Ibu Fatimah Azzahra (Mustahik)', type: 'Mustahik', contact: '082111222333' },
-  ]
-
   return {
     mosqueName: 'MASJID AL-IKHLAS',
     treasurerPin: TREASURER_PIN,
     transactions: rows,
-    parties: extraParties,
+    parties: PARTY_SEED,
     closedMonths: [],
   }
 }
@@ -130,7 +126,7 @@ export default function App() {
       const saved = localStorage.getItem(STORAGE_KEY)
       if (saved) return JSON.parse(saved)
     } catch {
-      // ignore storage error
+      // ignore
     }
     return makeDemoData()
   })
@@ -139,24 +135,21 @@ export default function App() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
     } catch {
-      // ignore storage error
+      // ignore
     }
   }, [data])
 
-  // Navigasi & Filter Periode Tahun + Bulan
   const [activeTab, setActiveTab] = useState('dashboard')
   const [selectedYear, setSelectedYear] = useState('ALL')
   const [selectedMonth, setSelectedMonth] = useState('ALL')
   const [maskDonors, setMaskDonors] = useState(false)
 
-  // Hak Akses (RBAC) Bendahara vs Ketua Takmir
   const [userRole, setUserRole] = useState('BENDAHARA')
   const [showPinModal, setShowPinModal] = useState(false)
   const [pinInput, setPinInput] = useState('')
   const [pinError, setPinError] = useState('')
   const isTreasurer = userRole === 'BENDAHARA'
 
-  // Modal Nota, Wakaf Temporer, & Jurnal Koreksi
   const [selectedReceiptTrx, setSelectedReceiptTrx] = useState(null)
   const [resolvingWakafTrx, setResolvingWakafTrx] = useState(null)
   const [extendYears, setExtendYears] = useState(1)
@@ -169,7 +162,6 @@ export default function App() {
     creditAccount: '',
   })
 
-  // Form Pencatatan Transaksi Baru + Pilihan Pihak Ketiga Lengkap
   const [recordTab, setRecordTab] = useState('PENERIMAAN')
   const [customPartyMode, setCustomPartyMode] = useState(false)
   const [form, setForm] = useState({
@@ -184,16 +176,17 @@ export default function App() {
     dueDate: calculateDueDate(TODAY, 2),
     status: 'SELESAI',
     note: '',
+    qurbanGroup: 'Grup Sapi #1',
+    qurbanMembersText: '',
     debitAccount: CATEGORY_INFO['Infak Bebas'].debitAccount,
     creditAccount: CATEGORY_INFO['Infak Bebas'].creditAccount,
   })
 
-  // Kalkulator Zakat 2.5%
   const [zakatAssets, setZakatAssets] = useState('')
   const calculatedZakat = Math.round((Number(zakatAssets) || 0) * 0.025)
-
-  // Form Tambah Pihak Ketiga
   const [newParty, setNewParty] = useState({ name: '', type: 'Mustahik', contact: '' })
+
+  const isQurbanCategory = form.category.startsWith('Kurban ')
 
   const handleCategoryChange = (newCat) => {
     const info = CATEGORY_INFO[newCat] || {}
@@ -205,6 +198,12 @@ export default function App() {
       debitAccount: info.debitAccount || '1110',
       creditAccount: info.creditAccount || '4210',
       dueDate: nextDueDate,
+      qurbanGroup:
+        newCat === 'Kurban Kambing (Individu)'
+          ? 'Kambing Mandiri'
+          : newCat.includes('Sapi')
+          ? 'Grup Sapi #1'
+          : '',
       status: info.kind === 'expense' ? 'MENUNGGU_APPROVAL' : 'SELESAI',
     }))
   }
@@ -221,7 +220,17 @@ export default function App() {
 
   const availableCategories = useMemo(() => {
     const all = Object.keys(CATEGORY_INFO)
-    if (recordTab === 'PENERIMAAN') return all.filter((k) => CATEGORY_INFO[k].kind === 'income')
+    if (recordTab === 'PENERIMAAN') {
+      return all.filter((k) => CATEGORY_INFO[k].kind === 'income' && !k.startsWith('Kurban '))
+    }
+    if (recordTab === 'KURBAN') {
+      return [
+        'Kurban Kambing (Individu)',
+        'Kurban Sapi Patungan (1/7 Bagian)',
+        'Kurban Sapi Utuh (Rombongan 7 Orang)',
+        'Pembelian Hewan & Operasional Kurban',
+      ]
+    }
     if (recordTab === 'PEMBELIAN') return ['Pembelian Operasional']
     if (recordTab === 'PENGGAJIAN') return ['Kafalah Marbot & Pengurus']
     return ['Penyaluran ZIS', 'Santunan']
@@ -232,6 +241,8 @@ export default function App() {
     const defaultCat =
       tab === 'PENERIMAAN'
         ? 'Infak Bebas'
+        : tab === 'KURBAN'
+        ? 'Kurban Sapi Patungan (1/7 Bagian)'
         : tab === 'PEMBELIAN'
         ? 'Pembelian Operasional'
         : tab === 'PENGGAJIAN'
@@ -240,7 +251,6 @@ export default function App() {
     handleCategoryChange(defaultCat)
   }
 
-  // Daftar tahun unik dari transaksi (misal 2025, 2026)
   const availableYears = useMemo(() => {
     const yrs = new Set(data.transactions.map((t) => t.date.slice(0, 4)))
     yrs.add(String(CURRENT_YEAR))
@@ -248,7 +258,6 @@ export default function App() {
     return Array.from(yrs).sort((a, b) => b.localeCompare(a))
   }, [data.transactions])
 
-  // Filter transaksi berdasarkan Tahun & Bulan
   const filteredTransactions = useMemo(() => {
     return data.transactions.filter((t) => {
       const matchYear = selectedYear === 'ALL' || t.date.slice(0, 4) === selectedYear
@@ -258,7 +267,6 @@ export default function App() {
     })
   }, [data.transactions, selectedYear, selectedMonth])
 
-  // Kalkulasi Saldo 6 Dana Utama
   const balances = useMemo(() => {
     const sums = {
       zakat: 0,
@@ -266,6 +274,7 @@ export default function App() {
       restricted: 0,
       waqfPermanent: 0,
       waqfTemporary: 0,
+      qurban: 0,
       totalExpense: 0,
     }
     filteredTransactions.forEach((t) => {
@@ -275,6 +284,7 @@ export default function App() {
         if (info.fund === 'zakat') sums.zakat += amt
         else if (info.fund === 'restricted') sums.restricted += amt
         else if (info.fund === 'waqfPermanent') sums.waqfPermanent += amt
+        else if (info.fund === 'qurban') sums.qurban += amt
         else if (info.fund === 'waqfTemporary' && t.wakafResolution !== 'RETURNED') {
           sums.waqfTemporary += amt
         } else sums.unrestricted += amt
@@ -282,15 +292,43 @@ export default function App() {
         sums.totalExpense += amt
         if (info.fund === 'zakat') sums.zakat -= amt
         else if (info.fund === 'restricted') sums.restricted -= amt
+        else if (info.fund === 'qurban') sums.qurban -= amt
         else sums.unrestricted -= amt
       }
     })
     const totalCash =
-      sums.zakat + sums.unrestricted + sums.restricted + sums.waqfPermanent + sums.waqfTemporary
+      sums.zakat +
+      sums.unrestricted +
+      sums.restricted +
+      sums.waqfPermanent +
+      sums.waqfTemporary +
+      sums.qurban
     return { ...sums, totalCash }
   }, [filteredTransactions])
 
-  // Pengingat Wakaf Temporer (3 bulan s/d 1 minggu sebelum jatuh tempo)
+  const qurbanSummary = useMemo(() => {
+    const qurbanTrx = data.transactions.filter((t) => t.category.startsWith('Kurban '))
+    const groups = {}
+    qurbanTrx.forEach((t) => {
+      const gName = t.qurbanGroup || 'Kambing Mandiri'
+      if (!groups[gName]) {
+        groups[gName] = {
+          groupName: gName,
+          isCow: t.category.includes('Sapi'),
+          members: [],
+          totalAmount: 0,
+          records: [],
+        }
+      }
+      const names =
+        t.qurbanMembers && t.qurbanMembers.length > 0 ? t.qurbanMembers : [t.party]
+      groups[gName].members.push(...names)
+      groups[gName].totalAmount += Number(t.amount) || 0
+      groups[gName].records.push(t)
+    })
+    return Object.values(groups)
+  }, [data.transactions])
+
   const activeWakafAlerts = useMemo(() => {
     return data.transactions
       .filter(
@@ -304,7 +342,6 @@ export default function App() {
       .filter((item) => item.reminder?.isAlert)
   }, [data.transactions])
 
-  // Data Grafik
   const monthlyChartData = useMemo(() => {
     const targetYear = selectedYear === 'ALL' ? String(CURRENT_YEAR) : selectedYear
     return MONTHS.map((name, idx) => {
@@ -327,7 +364,7 @@ export default function App() {
       [
         { name: 'Infak Bebas', value: Math.max(0, balances.unrestricted) },
         { name: 'Dana Zakat', value: Math.max(0, balances.zakat) },
-        { name: 'Infak Terikat', value: Math.max(0, balances.restricted) },
+        { name: 'Dana Kurban', value: Math.max(0, balances.qurban) },
         { name: 'Wakaf Permanen', value: Math.max(0, balances.waqfPermanent) },
         { name: 'Wakaf Temporer', value: Math.max(0, balances.waqfTemporary) },
       ].filter((d) => d.value > 0),
@@ -344,6 +381,13 @@ export default function App() {
     const nextIdx = data.transactions.length + 1
     const finalPartyName = form.party.trim() || 'Hamba Allah'
 
+    let parsedMembers = []
+    if (isQurbanCategory) {
+      parsedMembers = form.qurbanMembersText
+        ? form.qurbanMembersText.split(',').map((s) => s.trim()).filter(Boolean)
+        : [finalPartyName]
+    }
+
     const newTrx = {
       id: `TRX-${Date.now()}`,
       receiptNo: generateReceiptNumber(form.date, nextIdx),
@@ -357,13 +401,14 @@ export default function App() {
       wakafDuration: form.category === 'Wakaf Temporer' ? Number(form.wakafDuration) : null,
       dueDate: form.category === 'Wakaf Temporer' ? form.dueDate : '',
       wakafResolution: form.category === 'Wakaf Temporer' ? 'ACTIVE' : null,
+      qurbanGroup: isQurbanCategory ? form.qurbanGroup || 'Kambing Mandiri' : null,
+      qurbanMembers: parsedMembers,
       status: form.status,
       note: form.note,
       debitAccount: form.debitAccount,
       creditAccount: form.creditAccount,
     }
 
-    // Jika nama pihak ketiga baru belum ada di direktori, tambahkan otomatis
     const partyExists = data.parties.some((p) => p.name.toLowerCase() === finalPartyName.toLowerCase())
     const updatedParties = partyExists
       ? data.parties
@@ -372,7 +417,7 @@ export default function App() {
           {
             id: `p-${Date.now()}`,
             name: finalPartyName,
-            type: form.partyType || 'Donatur / Muzakki',
+            type: isQurbanCategory ? 'Mudhahi (Peserta Kurban)' : form.partyType || 'Donatur / Muzakki',
             contact: form.partyContact || '-',
           },
         ]
@@ -383,7 +428,7 @@ export default function App() {
       transactions: [newTrx, ...prev.transactions],
     }))
 
-    setForm((prev) => ({ ...prev, amount: '', note: '' }))
+    setForm((prev) => ({ ...prev, amount: '', note: '', qurbanMembersText: '' }))
     setSelectedReceiptTrx(newTrx)
   }
 
@@ -533,7 +578,6 @@ export default function App() {
 
   return (
     <div className="min-h-screen w-full bg-[#F8F5F0] text-[#122238] flex flex-col lg:flex-row font-sans">
-      {/* SIDEBAR NAVIGASI (Lega tanpa garis tepi kaku) */}
       <aside className="no-print w-full lg:w-64 bg-[#EAE0D2] p-5 flex flex-col justify-between shrink-0">
         <div className="space-y-5">
           <div className="flex items-center gap-3 pb-4 border-b border-[#7B93B2]/30">
@@ -550,7 +594,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* Switcher Hak Akses: Bendahara vs Ketua Takmir */}
           <div className="rounded-xl bg-white/85 p-3 space-y-2">
             <div className="flex items-center justify-between text-[10px] font-bold text-[#375273]">
               <span>PERAN PENGGUNA</span>
@@ -591,6 +634,7 @@ export default function App() {
               { id: 'dashboard', label: 'Dashboard Ringkasan', icon: LayoutDashboard },
               { id: 'database', label: 'Database & Nota (Excel)', icon: FileSpreadsheet },
               { id: 'record', label: 'Form Pencatatan Akun', icon: PlusCircle },
+              { id: 'qurban', label: 'Manajemen Kurban (Sapi/Kambing)', icon: HeartHandshake },
               { id: 'journal', label: 'Jurnal Umum & COA', icon: BookOpen },
               { id: 'parties', label: 'Direktori Pihak Ketiga', icon: Users },
               { id: 'reports', label: 'Laporan Keuangan Syariah', icon: TrendingUp },
@@ -601,19 +645,18 @@ export default function App() {
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition ${
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition text-left ${
                     active ? 'bg-[#122238] text-white' : 'text-[#122238] hover:bg-white/60'
                   }`}
                 >
-                  <Icon className={`h-4 w-4 ${active ? 'text-[#B68F4C]' : 'text-[#375273]'}`} />
-                  {item.label}
+                  <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[#B68F4C]' : 'text-[#375273]'}`} />
+                  <span className="truncate">{item.label}</span>
                 </button>
               )
             })}
           </nav>
         </div>
 
-        {/* Fitur Privasi Sensor Nama Donatur menjadi Hamba Allah */}
         <div className="pt-4 border-t border-[#7B93B2]/30">
           <button
             type="button"
@@ -630,9 +673,7 @@ export default function App() {
         </div>
       </aside>
 
-      {/* KONTEN UTAMA (Penuh & Lapang) */}
-      <main className="flex-1 p-5 lg:p-8 overflow-y-auto space-y-6">
-        {/* BANNER PENGINGAT WAKAF TEMPORER (Proporsional & Ramping 1 Baris) */}
+      <main className="flex-1 min-w-0 p-5 lg:p-7 overflow-y-auto space-y-6">
         {activeWakafAlerts.length > 0 && (
           <div className="no-print rounded-xl border border-[#B68F4C] bg-[#DFC7C1]/40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 text-xs text-[#122238]">
@@ -642,7 +683,6 @@ export default function App() {
                 {activeWakafAlerts[0].trx.party} ({money(activeWakafAlerts[0].trx.amount)}) •{' '}
                 <span className="font-bold text-[#375273]">{activeWakafAlerts[0].reminder.badge}</span>{' '}
                 (Jatuh tempo {activeWakafAlerts[0].trx.dueDate})
-                {activeWakafAlerts.length > 1 && ` (+${activeWakafAlerts.length - 1} lainnya)`}
               </span>
             </div>
             {isTreasurer && (
@@ -660,14 +700,13 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 1: DASHBOARD RINGKASAN */}
         {activeTab === 'dashboard' && (
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h2 className="text-xl font-bold text-[#122238]">Dashboard Keuangan Masjid</h2>
                 <p className="text-xs text-[#375273]">
-                  Ringkasan posisi dana berdasarkan ISAK 35, PSAK 109 (ZIS), dan PSAK 112 (Wakaf)
+                  Posisi dana terpadu: ISAK 35, PSAK 109 (ZIS), PSAK 112 (Wakaf), & Amanah Kurban
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -698,14 +737,13 @@ export default function App() {
               </div>
             </div>
 
-            {/* 6 Kartu KPI */}
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
               {[
                 { label: 'Total Saldo Kas & Bank', value: balances.totalCash, accent: 'border-l-[#122238]', sub: 'Gabungan seluruh rekening amanah' },
                 { label: 'Saldo Dana Zakat (PSAK 109)', value: balances.zakat, accent: 'border-l-[#2A9D8F]', sub: 'Terikat 8 Asnaf Mustahik' },
                 { label: 'Infak & Kotak Amal Bebas', value: balances.unrestricted, accent: 'border-l-[#375273]', sub: 'Operasional & kemakmuran masjid' },
-                { label: 'Infak & Hibah Terikat', value: balances.restricted, accent: 'border-l-[#7B93B2]', sub: 'Program khusus (ISAK 35)' },
-                { label: 'Wakaf Permanen (PSAK 112)', value: balances.waqfPermanent, accent: 'border-l-[#B68F4C]', sub: 'Pokok abadi tidak boleh berkurang' },
+                { label: 'Dana Amanah Kurban', value: balances.qurban, accent: 'border-l-[#B68F4C]', sub: 'Kambing individu & patungan sapi 1/7' },
+                { label: 'Wakaf Permanen (PSAK 112)', value: balances.waqfPermanent, accent: 'border-l-[#7B93B2]', sub: 'Pokok abadi tidak boleh berkurang' },
                 { label: 'Liabilitas Wakaf Temporer', value: balances.waqfTemporary, accent: 'border-l-[#DFC7C1]', sub: 'Wakaf berjangka waktu (PSAK 112)' },
               ].map((card) => (
                 <div
@@ -719,7 +757,6 @@ export default function App() {
               ))}
             </div>
 
-            {/* Grafik */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2 rounded-2xl bg-white p-5 border border-[#EAE0D2]">
                 <h3 className="text-sm font-bold text-[#122238] mb-4">
@@ -757,7 +794,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* Database Interaktif Langsung */}
             <DatabaseLedger
               transactions={filteredTransactions.slice(0, 8)}
               isTreasurer={isTreasurer}
@@ -772,7 +808,6 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 2: DATABASE LENGKAP ALA EXCEL */}
         {activeTab === 'database' && (
           <DatabaseLedger
             transactions={data.transactions}
@@ -787,7 +822,6 @@ export default function App() {
           />
         )}
 
-        {/* TAB 3: FORM PENCATATAN TRANSAKSI */}
         {activeTab === 'record' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2 rounded-2xl bg-white p-6 border border-[#EAE0D2]">
@@ -800,14 +834,13 @@ export default function App() {
                 )}
               </div>
 
-              {/* Sub-tab Jenis Transaksi */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 my-4">
-                {['PENERIMAAN', 'PEMBELIAN', 'PENGGAJIAN', 'PENYALURAN'].map((tab) => (
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 my-4">
+                {['PENERIMAAN', 'KURBAN', 'PEMBELIAN', 'PENGGAJIAN', 'PENYALURAN'].map((tab) => (
                   <button
                     key={tab}
                     type="button"
                     onClick={() => handleSwitchRecordTab(tab)}
-                    className={`py-2 px-3 rounded-xl text-xs font-bold transition ${
+                    className={`py-2 px-2.5 rounded-xl text-xs font-bold transition ${
                       recordTab === tab
                         ? 'bg-[#122238] text-white'
                         : 'bg-[#F8F5F0] text-[#375273] hover:bg-[#EAE0D2]'
@@ -834,7 +867,7 @@ export default function App() {
 
                   <div>
                     <label className="block text-xs font-semibold text-[#375273] mb-1">
-                      Kategori & Sumber Dana
+                      Kategori & Jenis Amanah
                     </label>
                     <select
                       disabled={!isTreasurer}
@@ -851,7 +884,52 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Khusus Wakaf Temporer */}
+                {isQurbanCategory && (
+                  <div className="rounded-xl bg-[#EAE0D2]/50 p-4 border border-[#B68F4C] space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-[#122238]">
+                        Pengaturan Hewan & Rombongan Kurban (Maks. 7 Orang/Sapi)
+                      </span>
+                      <span className="rounded bg-[#122238] px-2 py-0.5 text-[10px] font-bold text-[#B68F4C]">
+                        {form.category.includes('Sapi') ? 'Kuota Sapi: 7 Bagian' : 'Kambing: 1 Orang'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-bold text-[#375273] mb-1">
+                          Nama Kelompok / Kode Hewan
+                        </label>
+                        <input
+                          type="text"
+                          disabled={!isTreasurer}
+                          placeholder="Contoh: Grup Sapi #1 atau Kambing #2"
+                          value={form.qurbanGroup}
+                          onChange={(e) => setForm({ ...form, qurbanGroup: e.target.value })}
+                          className="w-full rounded-lg border border-[#B68F4C] bg-white px-3 py-2 text-xs font-bold"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-[#375273] mb-1">
+                          Daftar Nama Peserta / Mudhahi (Pisahkan dengan koma)
+                        </label>
+                        <input
+                          type="text"
+                          disabled={!isTreasurer}
+                          placeholder={
+                            form.category.includes('Rombongan')
+                              ? 'Nama 1, Nama 2, Nama 3, ... (maks 7)'
+                              : 'Nama peserta kurban (atas nama siapa)'
+                          }
+                          value={form.qurbanMembersText}
+                          onChange={(e) => setForm({ ...form, qurbanMembersText: e.target.value })}
+                          className="w-full rounded-lg border border-[#B68F4C] bg-white px-3 py-2 text-xs"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 {form.category === 'Wakaf Temporer' && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl bg-[#EAE0D2]/50 p-4 border border-[#B68F4C]">
                     <div>
@@ -885,11 +963,10 @@ export default function App() {
                   </div>
                 )}
 
-                {/* Pilihan Pihak Ketiga Lengkap (Mustahik, Muzakki, Wakif, Vendor, dll.) + Tombol Sensor Hamba Allah */}
                 <div className="rounded-xl border border-[#EAE0D2] bg-[#F8F5F0] p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <label className="text-xs font-bold text-[#122238]">
-                      Pihak Ketiga (Mustahik / Muzakki / Wakif / Vendor / Pengurus)
+                      Pihak Ketiga (Penyetor Kurban / Mustahik / Muzakki / Wakif / Vendor)
                     </label>
                     <div className="flex items-center gap-1.5">
                       <button
@@ -941,9 +1018,14 @@ export default function App() {
                                 </option>
                               ))}
                           </optgroup>
-                          <optgroup label="Muzakki & Donatur">
+                          <optgroup label="Muzakki, Donatur & Mudhahi Kurban">
                             {data.parties
-                              .filter((p) => p.type.includes('Donatur') || p.type.includes('Muzakki'))
+                              .filter(
+                                (p) =>
+                                  p.type.includes('Donatur') ||
+                                  p.type.includes('Muzakki') ||
+                                  p.type.includes('Mudhahi')
+                              )
                               .map((p) => (
                                 <option key={p.id} value={p.name}>
                                   {p.name} ({p.type})
@@ -959,7 +1041,7 @@ export default function App() {
                                 </option>
                               ))}
                           </optgroup>
-                          <optgroup label="Vendor / Toko & Pengurus Masjid">
+                          <optgroup label="Vendor / Peternak & Pengurus Masjid">
                             {data.parties
                               .filter((p) => p.type.includes('Vendor') || p.type.includes('Pengurus'))
                               .map((p) => (
@@ -975,7 +1057,7 @@ export default function App() {
                         <input
                           type="text"
                           disabled={!isTreasurer}
-                          placeholder="Ketik nama pihak ketiga..."
+                          placeholder="Ketik nama..."
                           value={form.party}
                           onChange={(e) => setForm({ ...form, party: e.target.value })}
                           className="w-full rounded-xl border border-[#EAE0D2] bg-white px-3 py-2 text-xs font-semibold"
@@ -987,10 +1069,11 @@ export default function App() {
                           onChange={(e) => setForm({ ...form, partyType: e.target.value })}
                           className="w-full rounded-xl border border-[#EAE0D2] bg-white px-2.5 py-2 text-xs font-semibold"
                         >
+                          <option value="Mudhahi (Peserta Kurban)">Mudhahi (Kurban)</option>
                           <option value="Mustahik">Mustahik</option>
                           <option value="Donatur / Muzakki">Donatur / Muzakki</option>
                           <option value="Wakif">Wakif</option>
-                          <option value="Vendor / Toko">Vendor / Toko</option>
+                          <option value="Vendor / Toko">Vendor / Peternak</option>
                           <option value="Pengurus">Pengurus</option>
                         </select>
                       </div>
@@ -1043,7 +1126,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Pilihan Akun Debit & Kredit */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl bg-[#F8F5F0] p-3.5 border border-[#EAE0D2]">
                   <div>
                     <label className="block text-[11px] font-semibold text-[#375273] mb-1">
@@ -1086,7 +1168,7 @@ export default function App() {
                   <input
                     type="text"
                     disabled={!isTreasurer}
-                    placeholder="Contoh: Penyaluran zakat mal untuk mustahik fakir..."
+                    placeholder="Contoh: Patungan kurban sapi bagian ke-3..."
                     value={form.note}
                     onChange={(e) => setForm({ ...form, note: e.target.value })}
                     className="w-full rounded-xl border border-[#EAE0D2] bg-[#F8F5F0] px-3 py-2 text-xs"
@@ -1108,7 +1190,6 @@ export default function App() {
               </form>
             </div>
 
-            {/* Panel Kanan: Asisten Rekomendasi Akun & Kalkulator Zakat */}
             <div className="space-y-6">
               <div className="rounded-2xl bg-[#122238] text-white p-5 space-y-3">
                 <div className="flex items-center gap-2 text-[#B68F4C] font-bold text-xs uppercase tracking-wider">
@@ -1167,7 +1248,78 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 4: JURNAL UMUM (Font Times New Roman, Kolom No. Akun Terpisah, & Kredit Menjorok) */}
+        {activeTab === 'qurban' && (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-bold text-[#122238]">
+                  Manajemen Amanah Kurban (Individu & Patungan Sapi 1/7)
+                </h2>
+                <p className="text-xs text-[#375273]">
+                  Pantau kuota peserta patungan sapi (maksimal 7 orang per ekor sapi) dan hewan kambing mandiri.
+                </p>
+              </div>
+              {isTreasurer && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('record')
+                    handleSwitchRecordTab('KURBAN')
+                  }}
+                  className="rounded-xl bg-[#122238] px-4 py-2 text-xs font-bold text-white hover:bg-[#375273]"
+                >
+                  + Catat Peserta Kurban Baru
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {qurbanSummary.map((grp) => {
+                const quota = grp.isCow ? 7 : 1
+                const filled = grp.members.length
+                const isFull = filled >= quota
+                return (
+                  <div
+                    key={grp.groupName}
+                    className="rounded-2xl bg-white p-5 border border-[#EAE0D2] space-y-3 shadow-2xs"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-sm text-[#122238]">{grp.groupName}</span>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                          isFull ? 'bg-[#2A9D8F] text-white' : 'bg-[#B68F4C] text-white'
+                        }`}
+                      >
+                        {grp.isCow
+                          ? `Kuota: ${filled} / 7 Orang ${isFull ? '(Penuh)' : `(Kurang ${7 - filled})`}`
+                          : 'Kambing Mandiri (1/1)'}
+                      </span>
+                    </div>
+
+                    <div className="rounded-xl bg-[#F8F5F0] p-3 border border-[#EAE0D2]">
+                      <p className="text-[11px] font-bold text-[#375273] mb-1.5">
+                        Daftar Nama Mudhahi (Atas Nama Kurban):
+                      </p>
+                      <ol className="list-decimal list-inside text-xs space-y-1 text-[#122238] font-medium">
+                        {grp.members.map((m, i) => (
+                          <li key={i}>{m}</li>
+                        ))}
+                      </ol>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-1 text-xs">
+                      <span className="text-[#375273]">Dana Terkumpul:</span>
+                      <span className="font-serif font-bold text-sm text-[#122238]">
+                        {money(grp.totalAmount)}
+                      </span>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
         {activeTab === 'journal' && (
           <div className="space-y-6">
             <div className="rounded-2xl bg-white p-6 border border-[#EAE0D2]">
@@ -1175,7 +1327,7 @@ export default function App() {
                 Bagan Akun Standar Syariah (Chart of Accounts)
               </h2>
               <p className="text-xs text-[#375273] mb-4">
-                Standar ISAK 35, PSAK 109 (Zakat & Infak/Sedekah), dan PSAK 112 (Wakaf Permanen & Temporer).
+                Standar ISAK 35, PSAK 109 (ZIS), PSAK 112 (Wakaf), dan Pengelolaan Amanah Kurban.
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
                 {Object.entries(ACCOUNT_NAMES).map(([code, name]) => (
@@ -1202,7 +1354,7 @@ export default function App() {
                   onClick={() => exportFormattedExcel(data.transactions, data.mosqueName, maskDonors)}
                   className="rounded-lg bg-[#B68F4C] px-3 py-1.5 text-xs font-bold text-white"
                 >
-                  Unduh Jurnal Excel (.XLS)
+                  Unduh Jurnal Excel (.XLSX)
                 </button>
               </div>
               <div className="overflow-x-auto">
@@ -1224,7 +1376,6 @@ export default function App() {
                       const rowBg = idx % 2 === 0 ? 'bg-white' : 'bg-[#F8F5F0]'
                       return (
                         <React.Fragment key={t.id}>
-                          {/* Baris Debit: Rata Kiri */}
                           <tr className={`${rowBg} border-t border-[#EAE0D2]`}>
                             <td className="border border-[#EAE0D2] p-3 text-center align-middle" rowSpan={2}>
                               {t.date}
@@ -1243,7 +1394,6 @@ export default function App() {
                             </td>
                             <td className="border border-[#EAE0D2] p-3 text-right text-[#7B93B2]">-</td>
                           </tr>
-                          {/* Baris Kredit: Condong / Menjorok ke Kanan */}
                           <tr className={`${rowBg} border-b border-[#EAE0D2]`}>
                             <td className="border border-[#EAE0D2] p-3 text-center font-bold text-[#375273]">
                               {cAcc}
@@ -1269,7 +1419,6 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 5: DIREKTORI PIHAK KETIGA */}
         {activeTab === 'parties' && (
           <div className="space-y-6">
             {isTreasurer && (
@@ -1299,6 +1448,7 @@ export default function App() {
                   className="rounded-xl border border-[#EAE0D2] bg-[#F8F5F0] px-3 py-2 text-xs"
                 >
                   <option value="Mustahik">Mustahik</option>
+                  <option value="Mudhahi (Peserta Kurban)">Mudhahi (Peserta Kurban)</option>
                   <option value="Donatur / Muzakki">Donatur / Muzakki</option>
                   <option value="Wakif">Wakif</option>
                   <option value="Vendor / Toko">Vendor / Toko</option>
@@ -1340,14 +1490,13 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 6: LAPORAN KEUANGAN SYARIAH (Font Times New Roman Formal) */}
         {activeTab === 'reports' && (
           <div id="printable-area" className="rounded-2xl bg-white p-6 sm:p-8 border border-[#EAE0D2] font-serif space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#122238] pb-4">
               <div>
                 <h2 className="text-2xl font-bold text-[#122238]">{data.mosqueName}</h2>
                 <p className="text-sm text-[#375273]">
-                  Laporan Posisi Keuangan & Perubahan Dana (ISAK 35 • PSAK 109 • PSAK 112)
+                  Laporan Posisi Keuangan & Perubahan Dana (ISAK 35 • PSAK 109 • PSAK 112 • Amanah Kurban)
                 </p>
               </div>
               <button
@@ -1376,6 +1525,10 @@ export default function App() {
                     <span className="font-bold">{money(balances.waqfTemporary)}</span>
                   </div>
                   <div className="flex justify-between">
+                    <span>Dana Amanah Kurban (Kambing & Sapi)</span>
+                    <span className="font-bold">{money(balances.qurban)}</span>
+                  </div>
+                  <div className="flex justify-between">
                     <span>Aset Neto Tanpa Pembatasan</span>
                     <span className="font-bold">{money(balances.unrestricted)}</span>
                   </div>
@@ -1400,11 +1553,11 @@ export default function App() {
 
               <div className="rounded-xl border border-[#EAE0D2] overflow-hidden">
                 <div className="bg-[#122238] text-white px-4 py-2.5 font-bold">
-                  2. Ringkasan Dana ZIS & Wakaf (PSAK 109 & 112)
+                  2. Ringkasan Dana ZIS, Wakaf & Kurban
                 </div>
                 <div className="p-4 space-y-3">
                   <p className="text-[#375273] leading-relaxed">
-                    Seluruh dana Zakat dipisahkan dari dana operasional masjid dan disalurkan khusus kepada 8 golongan asnaf. Wakaf temporer dicatat sebagai kewajiban hingga tanggal jatuh tempo dikonfirmasi bersama Wakif.
+                    Seluruh dana Zakat dipisahkan dari dana operasional masjid. Dana titipan kurban dikelola per kelompok hewan (1 kambing per orang atau patungan 1/7 sapi) hingga pelaksanaan penyembelihan Idul Adha.
                   </p>
                   <div className="rounded-lg bg-[#F8F5F0] p-3.5 border border-[#EAE0D2] space-y-1.5">
                     <div className="flex justify-between">
@@ -1423,7 +1576,6 @@ export default function App() {
         )}
       </main>
 
-      {/* MODAL VERIFIKASI PIN BENDAHARA */}
       {showPinModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <form
@@ -1465,7 +1617,6 @@ export default function App() {
         </div>
       )}
 
-      {/* MODAL JURNAL KOREKSI TERHUBUNG */}
       {correctingTrx && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <form
@@ -1525,7 +1676,6 @@ export default function App() {
         </div>
       )}
 
-      {/* MODAL KONFIRMASI WAKAF TEMPORER */}
       {resolvingWakafTrx && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div className="w-full max-w-lg rounded-2xl bg-white p-6 border border-[#EAE0D2] shadow-2xl space-y-4">
@@ -1596,7 +1746,6 @@ export default function App() {
         </div>
       )}
 
-      {/* MODAL NOTA / INVOICE */}
       <ReceiptModal
         transaction={selectedReceiptTrx}
         mosqueName={data.mosqueName}
