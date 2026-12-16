@@ -1,4 +1,3 @@
-// Palet 8 Warna Harmonis (Navy, Slate Blue, Dusty Blue, Ivory, Champagne, Blush, Gold, Emerald)
 export const PALETTE = {
   navy: '#122238',
   slate: '#375273',
@@ -24,28 +23,34 @@ export const MONTHS = [
   'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
 ]
 
-// Daftar Status / Tahapan Transaksi (Poin 10)
+export const MOSQUE_ACCOUNTS = [
+  { bank: 'Bank Syariah Indonesia (BSI)', number: '7123-4567-89', label: 'Rekening Zakat & Kurban' },
+  { bank: 'Bank Muamalat', number: '301-0098-765', label: 'Rekening Infak & Operasional' },
+  { bank: 'Bank Syariah Indonesia (BSI)', number: '7987-6543-21', label: 'Rekening Wakaf Tunai' },
+]
+
 export const TRANSACTION_STATUSES = [
   { value: 'MENUNGGU_APPROVAL', label: 'Menunggu Di-approve', color: 'bg-[#DFC7C1] text-[#122238]' },
   { value: 'DISETUJUI', label: 'Sudah Di-approve', color: 'bg-[#7B93B2] text-white' },
-  { value: 'LAGI_DIPESAN', label: 'Lagi Dipesan', color: 'bg-[#B68F4C] text-white' },
+  { value: 'LAGI_DIPESAN', label: 'Lagi Dipesan / Hewan Dibeli', color: 'bg-[#B68F4C] text-white' },
   { value: 'LAGI_DI_JALAN', label: 'Lagi Di Jalan', color: 'bg-[#375273] text-white' },
   { value: 'SEDANG_BERLANGSUNG', label: 'Sedang Berlangsung', color: 'bg-[#375273] text-white' },
   { value: 'SELESAI', label: 'Sudah Selesai', color: 'bg-[#2A9D8F] text-white' },
 ]
 
-// Bagan Akun (COA) Standar Syariah: ISAK 35, PSAK 109, PSAK 112 (Poin 1)
 export const ACCOUNT_NAMES = {
   // 1000 - ASET
   1110: 'Kas Tunai Bendahara',
   1120: 'Bank Syariah - Rekening Zakat',
   1130: 'Bank Syariah - Rekening Infak & Operasional',
   1140: 'Bank Syariah - Rekening Wakaf',
+  1150: 'Bank Syariah - Rekening Amanah Kurban',
   1210: 'Uang Muka / Panjar Pembelian',
 
   // 2000 - LIABILITAS
   2110: 'Utang Usaha / Vendor',
   2130: 'Liabilitas Wakaf Temporer (PSAK 112)',
+  2140: 'Titipan Dana Kurban Jamaah (Mudhahi)',
 
   // 3000 - ASET NETO & DANA
   3110: 'Aset Neto Tanpa Pembatasan (ISAK 35)',
@@ -62,6 +67,7 @@ export const ACCOUNT_NAMES = {
   4250: 'Penerimaan Kotak Amal Hari Jumat',
   4260: 'Penerimaan Kotak Amal Idul Fitri / Idul Adha / PHBI',
   4270: 'Penerimaan Kotak Infak Teras & Tromol Masjid',
+  4280: 'Penerimaan Dana Kurban (Kambing & Patungan Sapi)',
   4310: 'Penerimaan Wakaf Permanen',
 
   // 5000 - BEBAN & PENYALURAN
@@ -69,9 +75,9 @@ export const ACCOUNT_NAMES = {
   5120: 'Beban Kafalah Imam, Marbot & Pengurus',
   5130: 'Penyaluran Dana Zakat (8 Asnaf)',
   5140: 'Penyaluran Infak, Sedekah & Santunan',
+  5150: 'Pembelian Hewan & Operasional Penyembelihan Kurban',
 }
 
-// Konfigurasi Kategori + Panduan Rekomendasi Akun Otomatis (Poin 1 & Poin 9)
 export const CATEGORY_INFO = {
   'Zakat Fitrah / Wajib': {
     debitAccount: '1120',
@@ -86,6 +92,27 @@ export const CATEGORY_INFO = {
     fund: 'zakat',
     kind: 'income',
     guidance: 'PSAK 109: Zakat harta/profesi dicatat terpisah pada akun 4120 untuk disalurkan ke 8 asnaf.',
+  },
+  'Kurban Kambing (Individu)': {
+    debitAccount: '1150',
+    creditAccount: '4280',
+    fund: 'qurban',
+    kind: 'income',
+    guidance: 'Amanah Kurban: 1 ekor kambing/domba atas nama 1 orang mudhahi (atau beserta keluarganya).',
+  },
+  'Kurban Sapi Patungan (1/7 Bagian)': {
+    debitAccount: '1150',
+    creditAccount: '4280',
+    fund: 'qurban',
+    kind: 'income',
+    guidance: 'Amanah Kurban: 1 bagian patungan (1/7 ekor sapi) untuk 1 orang peserta kolektif.',
+  },
+  'Kurban Sapi Utuh (Rombongan 7 Orang)': {
+    debitAccount: '1150',
+    creditAccount: '4280',
+    fund: 'qurban',
+    kind: 'income',
+    guidance: 'Amanah Kurban: 1 ekor sapi utuh yang didaftarkan sekaligus oleh kelompok/rombongan (maks. 7 nama).',
   },
   'Infak Bebas': {
     debitAccount: '1130',
@@ -150,6 +177,13 @@ export const CATEGORY_INFO = {
     kind: 'income',
     guidance: 'PSAK 112: Wajib dicatat sebagai Liabilitas Wakaf Temporer (2130) karena wajib dikembalikan saat jatuh tempo.',
   },
+  'Pembelian Hewan & Operasional Kurban': {
+    debitAccount: '5150',
+    creditAccount: '1150',
+    fund: 'qurban',
+    kind: 'expense',
+    guidance: 'Pengeluaran pembelian sapi/kambing kurban ke peternak & biaya penyembelihan/distribusi daging.',
+  },
   'Pembelian Operasional': {
     debitAccount: '5110',
     creditAccount: '1130',
@@ -189,4 +223,6 @@ export const PARTY_SEED = [
   { id: 'p6', name: 'Marbot Masjid', type: 'Pengurus', contact: '081344556677' },
   { id: 'p7', name: 'CV Sinar Bersih', type: 'Vendor / Toko', contact: 'billing@sinarbersih.co.id' },
   { id: 'p8', name: 'Jamaah Jumat', type: 'Donatur / Muzakki', contact: '-' },
+  { id: 'p9', name: 'Bapak Hasan Basri', type: 'Mustahik', contact: '081999888777' },
+  { id: 'p10', name: 'Peternakan Berkah Qurban', type: 'Vendor / Toko', contact: '081222333444' },
 ]
