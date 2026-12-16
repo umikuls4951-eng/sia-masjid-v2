@@ -57,7 +57,6 @@ export default function DatabaseLedger({
 
   return (
     <div className="overflow-hidden rounded-2xl border border-[#EAE0D2] bg-white shadow-xs">
-      {/* Header Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-[#122238] px-5 py-3.5 text-white">
         <div>
           <div className="flex items-center gap-2">
@@ -90,12 +89,11 @@ export default function DatabaseLedger({
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#B68F4C] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:opacity-90"
           >
             <Download className="h-4 w-4" />
-            Unduh Excel (.XLS)
+            Unduh Excel (.XLSX)
           </button>
         </div>
       </div>
 
-      {/* Baris Filter */}
       <div className="grid grid-cols-1 gap-3 border-b border-[#EAE0D2] bg-[#F8F5F0] p-3.5 md:grid-cols-3">
         <div className="relative">
           <Search className="absolute top-2.5 left-3 h-4 w-4 text-[#375273]" />
@@ -140,7 +138,6 @@ export default function DatabaseLedger({
         </div>
       </div>
 
-      {/* Tabel Buku Besar Standar: Kolom No. Akun Terpisah & Kredit Menjorok */}
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-xs">
           <thead>
@@ -175,7 +172,6 @@ export default function DatabaseLedger({
 
               return (
                 <React.Fragment key={trx.id}>
-                  {/* Baris 1: Akun DEBIT (Rata Kiri) */}
                   <tr
                     onClick={() => onSelectReceipt(trx)}
                     className={`cursor-pointer transition-colors hover:bg-[#EAE0D2]/60 ${rowBg}`}
@@ -192,6 +188,13 @@ export default function DatabaseLedger({
                     <td rowSpan={2} className="border border-[#EAE0D2] px-3 py-2 align-middle font-sans text-xs">
                       <div className="font-bold text-[#122238]">{trx.category}</div>
                       <div className="text-[11px] text-[#375273]">{trx.note || '-'}</div>
+
+                      {trx.qurbanGroup && (
+                        <div className="mt-1 inline-block rounded bg-[#B68F4C]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#122238]">
+                          {trx.qurbanGroup}
+                          {trx.qurbanMembers?.length ? ` (${trx.qurbanMembers.join(', ')})` : ''}
+                        </div>
+                      )}
 
                       {trx.isCorrection && (
                         <span className="mt-1 inline-flex items-center gap-1 rounded bg-[#DFC7C1] px-1.5 py-0.5 text-[10px] font-bold text-[#122238]">
@@ -227,22 +230,17 @@ export default function DatabaseLedger({
                       )}
                     </td>
 
-                    {/* Kolom No. Akun Debit */}
                     <td className="border border-[#EAE0D2] px-3 py-2 text-center font-bold text-[#122238]">
                       {debitAcc}
                     </td>
-                    {/* Kolom Nama Akun Debit (Rata Kiri) */}
                     <td className="border border-[#EAE0D2] px-3 py-2 text-left font-semibold text-[#122238]">
                       {ACCOUNT_NAMES[debitAcc] || trx.category}
                     </td>
-                    {/* Nominal Debit */}
                     <td className="border border-[#EAE0D2] px-3 py-2 text-right whitespace-nowrap font-bold text-[#122238]">
                       {money(trx.amount)}
                     </td>
-                    {/* Nominal Kredit Kosong */}
                     <td className="border border-[#EAE0D2] px-3 py-2 text-right text-[#7B93B2]">-</td>
 
-                    {/* Status Tahapan */}
                     <td
                       rowSpan={2}
                       className="border border-[#EAE0D2] px-3 py-2 align-middle whitespace-nowrap font-sans"
@@ -270,7 +268,6 @@ export default function DatabaseLedger({
                       )}
                     </td>
 
-                    {/* Tombol Aksi */}
                     <td
                       rowSpan={2}
                       className="border border-[#EAE0D2] px-3 py-2 align-middle text-center whitespace-nowrap font-sans"
@@ -299,7 +296,6 @@ export default function DatabaseLedger({
                     </td>
                   </tr>
 
-                  {/* Baris 2: Akun KREDIT (Condong / Menjorok ke Kanan pl-9) */}
                   <tr
                     onClick={() => onSelectReceipt(trx)}
                     className={`cursor-pointer transition-colors hover:bg-[#EAE0D2]/60 ${rowBg}`}
